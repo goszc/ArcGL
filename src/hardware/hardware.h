@@ -4,7 +4,9 @@
 
 namespace arcgl {
 
-// Queries the genuine driver for the current context and caches per context.
-const HardwareInfo& currentHardwareInfo();
+// Hardware profile for the currently active context, resolved through the
+// per-context dispatch manager and keyed by HGLRC identity + generation.
+// Returns an empty (undetected) profile when no context is current.
+HardwareInfo currentHardwareInfo();
 
 }  // namespace arcgl

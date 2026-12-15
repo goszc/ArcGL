@@ -16,7 +16,6 @@ namespace {
 
 std::mutex g_flush_mutex;
 std::once_flag g_exit_once;
-Profiler* g_profiler_instance = nullptr;
 
 std::string jsonEscape(const std::string& input) {
     std::string out;
@@ -58,11 +57,9 @@ void flushAtExit() {
 }  // namespace
 
 Profiler& profiler() {
-    if (g_profiler_instance == nullptr) {
-        static Profiler instance;
-        g_profiler_instance = &instance;
-    }
-    return *g_profiler_instance;
+    // Function-local static initialization is thread-safe (C++11 and later).
+    static Profiler instance;
+    return instance;
 }
 
 void ensureProfilerExitHook() {
@@ -105,6 +102,7 @@ const char* counterName(Counter counter) {
         case Counter::ContextCreate: return "context_create";
         case Counter::ContextDelete: return "context_delete";
         case Counter::ContextMakeCurrent: return "context_make_current";
+        case Counter::ContextDispatchUnresolvedCalls: return "context_dispatch_unresolved_calls";
         case Counter::Count: return "unknown";
     }
     return "unknown";

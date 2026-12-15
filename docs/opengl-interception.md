@@ -21,12 +21,26 @@ Our `wglGetProcAddress(name)` does the following:
 1. Resolve the real function from the genuine system32 `opengl32.dll`:
    first via the real `wglGetProcAddress`, treating `1,2,3,-1/NULL` as invalid,
    then via `GetProcAddress(realOpengl32, name)` for GL 1.1/WGL 1.1 exports.
-2. If a compatibility wrapper is configured for `name`, return it (with
-   fallback to real if the real pointer is missing).
-3. Otherwise return the real pointer unchanged.
+2. In safe mode return that normalized genuine pointer unchanged; no wrapper is
+   selected and no experimental behavior is applied.
+3. If a compatibility/lifecycle wrapper is configured for the exact `name`,
+   return the wrapper (or the genuine pointer if the wrapper is unavailable).
+   Wrapper lookup does not store any process-global real pointer: on each call
+   the wrapper obtains the genuine target for the currently active context from
+   its immutable per-context dispatch table.
+4. Otherwise return the real pointer unchanged.
 
 For non-intercepted names the wrapper never fabricates behavior and does not
 consume GL errors. Unknown names resolve exactly as the driver resolves them.
+Only exact wrapped names (including lifecycle observation names with matching
+ABI) are wrapped; legacy/unsupported names are not blindly wrapped.
+
+`wglGetDefaultProcAddress` is intentionally not wrapped and does not use
+context dispatch tables: it calls the genuine System32 default proc first and
+keeps the legacy export fallback. See `docs/context-dispatch.md` for the
+measured Windows 11 semantics, context lifecycle observation, stale-pointer
+prevention, and fail-safe behavior when a returned wrapper is invoked without a
+compatible real target/current context.
 
 ## Why not replace `opengl32.dll`?
 
@@ -41,10 +55,15 @@ core.
 ## GLFW and context ownership
 
 GLFW (used by Minecraft for window/context creation) continues to call the
-system WGL to create the OpenGL context. ArcGL's WGL exports forward those
-calls to the same genuine system32 `opengl32.dll`. LWJGL then obtains function
+system WGL to create the OpenGL context. Because GLFW loads/imports System32
+WGL directly, ArcGL cannot observe those create/delete/make-current calls; it
+still detects the current context through the cached genuine
+`wglGetCurrentContext` and resolves pointers for it. ArcGL's own WGL exports
+forward to the same genuine system32 `opengl32.dll` and notify the context
+dispatch manager only when forwarding succeeds. LWJGL then obtains function
 pointers through ArcGL and calls those pointers for rendering. This hybrid
 keeps context creation untouched while intercepting the rendering API surface.
+See `docs/context-dispatch.md` for the full lifecycle and limitation notes.
 
 ## Error and state preservation
 

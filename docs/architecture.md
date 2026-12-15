@@ -46,7 +46,7 @@ flowchart TD
 |---|---|
 | `src/core` | Config, logging, process lifetime, error handling, shared ABI types |
 | `src/loader` | Trusted absolute-path load of genuine system32 `opengl32.dll`, real entry-point resolution |
-| `src/interception` | Name-to-wrapper dispatch used by `wglGetProcAddress`; real-pointer fallback |
+| `src/interception` | Name-to-wrapper dispatch used by `wglGetProcAddress`; per-context immutable dispatch tables (`HGLRC` + generation), lifecycle hooks and real-pointer resolution |
 | `src/wgl` | WGL core exports and `wglGetProcAddress` implementation |
 | `src/state` | Context tracking and conservative state observation/shadow candidates |
 | `src/draw` | Indirect draw analysis and optional indirect-count strategies |
@@ -61,14 +61,25 @@ flowchart TD
 
 1. LWJGL resolves `glClearNamedFramebufferfv` once during `GL.createCapabilities()`.
 2. ArcGL's `wglGetProcAddress` returns our wrapper only when the workaround flag is
-   permitted and the real driver exports the original function.
-3. On each call, the compatibility module decides conservatively:
+   permitted and the genuine driver resolves the original function; safe mode
+   always returns the genuine pointer. No real pointer is stored globally by
+   the lookup.
+3. On each call, the wrapper obtains the current context's immutable
+   `ContextDispatchTable` snapshot through `acquireCurrentDispatchTable()`
+   (`src/interception/context_dispatch.h`: HGLRC identity + generation,
+   thread-local snapshot validated by an atomic mutation epoch). It uses only
+   that context's genuine clear pointer, clear-fallback driver API and hardware
+   profile; there is no global mutex or `GetProcAddress` on the hit path.
+4. The compatibility module decides conservatively:
    - pass-through if disabled / unknown hardware / target is 0 / target is the
      current draw FBO / target is not a framebuffer / buffer is not depth;
    - otherwise query draw binding, bind target, call `glClearBufferfv`, and
      restore the previous draw binding in all paths.
-4. The real function pointer always comes from the genuine system32 module; no
-   recursive call into ArcGL can occur.
+5. The real function pointer always comes from the genuine system32 module
+   resolved for the current context; no recursive call into ArcGL can occur.
+   Observed context create/delete/make-current transitions invalidate stale
+   tables, generations and cached hardware profiles. See
+   `docs/context-dispatch.md`.
 
 ## Interception path selection
 
@@ -88,9 +99,18 @@ Three approaches were evaluated:
 ## Threading and contexts
 
 WGL contexts are created by GLFW through the genuine system WGL; LWJGL calls
-and GL function dispatch pass through ArcGL. Real entry points are cached per
-process; per-context state (current context, optional shadow state, profile) is
-keyed by `HGLRC` with thread-local current-context tracking on `wglMakeCurrent`.
-Operations that depend on current bindings query the real driver unless a
-conservative per-context cache has been proven complete. Shared resources
-between contexts remain owned by the driver; ArcGL does not wrap object handles.
+and GL function dispatch pass through ArcGL. Genuine GL entry points and the
+hardware profile are stored in immutable per-context dispatch tables keyed by
+`HGLRC` identity + generation, published through `std::shared_ptr` and cached
+per thread against the current `HGLRC` and an atomic mutation epoch. Stable
+System32 WGL exports are cached separately. Context lifecycle transitions
+observed through ArcGL's core exports and lifecycle extension wrappers
+(`wglCreateContext`, `wglCreateLayerContext`, `wglDeleteContext`,
+`wglMakeCurrent`, `wglCreateContextAttribsARB`, `wglMakeContextCurrentARB/EXT`)
+invalidate affected tables and profiles only on success; failed calls do not
+modify state. GLFW may call System32 WGL directly, which ArcGL cannot observe;
+see `docs/context-dispatch.md` for that limitation and the behavior of wrappers
+invoked without a compatible current context. Operations that depend on current
+bindings query the real driver unless a conservative per-context cache has been
+proven complete. Shared resources between contexts remain owned by the driver;
+ArcGL does not wrap object handles.

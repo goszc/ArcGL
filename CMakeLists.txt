@@ -45,6 +45,8 @@ add_library(arcgl_gl SHARED
     src/compatibility/clear_policy.cpp
     src/compatibility/framebuffer_clear.cpp
     src/draw/indirect.cpp
+    src/interception/context_dispatch.cpp
+    src/interception/dispatch_policy.cpp
     src/interception/dispatch.cpp
     src/wgl/wgl_exports.cpp
 )
@@ -60,7 +62,9 @@ source_group("src" FILES
     src/core/config.cpp src/core/logger.cpp src/core/runtime.cpp
     src/loader/system_opengl.cpp src/hardware/profile.cpp src/hardware/hardware.cpp
     src/profiling/profiler.cpp src/compatibility/framebuffer_clear.cpp
-    src/draw/indirect.cpp src/interception/dispatch.cpp src/wgl/wgl_exports.cpp)
+    src/draw/indirect.cpp src/interception/context_dispatch.cpp
+    src/interception/dispatch_policy.cpp src/interception/dispatch.cpp
+    src/wgl/wgl_exports.cpp)
 
 if(ARCGL_BUILD_BENCHMARKS)
     add_executable(arcgl_probe_dsa_clear benchmarks/probe_dsa_clear.cpp)
@@ -79,8 +83,11 @@ if(ARCGL_BUILD_TESTS)
     add_executable(arcgl_unit_tests
         tests/unit_tests.cpp
         src/core/config.cpp
+        src/core/logger.cpp
         src/hardware/profile.cpp
         src/compatibility/clear_policy.cpp
+        src/interception/context_dispatch.cpp
+        src/interception/dispatch_policy.cpp
     )
     target_include_directories(arcgl_unit_tests PRIVATE src)
     arcgl_apply_warnings(arcgl_unit_tests)

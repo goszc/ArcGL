@@ -1,24 +1,16 @@
 #include "draw/indirect.h"
 
+#include "interception/context_dispatch.h"
 #include "profiling/profiler.h"
 
 namespace arcgl {
 namespace {
-std::atomic<void*> g_real_count_arb{nullptr};
-std::atomic<void*> g_real_count_core{nullptr};
-std::atomic<void*> g_real_mdi{nullptr};
-}  // namespace
 
-void registerRealMultiDrawCountArb(void* proc) {
-    g_real_count_arb.store(proc, std::memory_order_release);
+void countUnresolvedCall() {
+    profiler().increment(Counter::ContextDispatchUnresolvedCalls, 1);
 }
-void registerRealMultiDrawCountCore(void* proc) {
-    g_real_count_core.store(proc, std::memory_order_release);
-}
-bool registerRealMultiDrawIndirect(void* proc) {
-    const bool had = g_real_mdi.exchange(proc, std::memory_order_acq_rel) != nullptr;
-    return had;
-}
+
+}  // namespace
 
 bool indirectCountSubstitutionAvailable() {
     // A generic wrapper cannot inspect GPU-generated command buffers safely;
@@ -30,9 +22,12 @@ void APIENTRY wrappedMultiDrawElementsIndirectCountArb(GLenum mode, GLenum type,
                                                        GLintptr drawcount, GLsizei maxdrawcount,
                                                        GLsizei stride) {
     profiler().increment(Counter::IndirectCountCalls, 1);
-    const auto real_fn =
-        reinterpret_cast<PfnMultiDrawElementsIndirectCount>(g_real_count_arb.load(std::memory_order_acquire));
-    if (real_fn == nullptr) return;
+    const auto table = acquireCurrentDispatchTable();
+    if (!table || table->multi_draw_count_arb == nullptr) {
+        countUnresolvedCall();
+        return;
+    }
+    const auto real_fn = reinterpret_cast<PfnMultiDrawElementsIndirectCount>(table->multi_draw_count_arb);
     profiler().increment(Counter::IndirectCountForwarded, 1);
     real_fn(mode, type, indirect, drawcount, maxdrawcount, stride);
 }
@@ -41,9 +36,12 @@ void APIENTRY wrappedMultiDrawElementsIndirectCountCore(GLenum mode, GLenum type
                                                         GLintptr drawcount, GLsizei maxdrawcount,
                                                         GLsizei stride) {
     profiler().increment(Counter::IndirectCountCalls, 1);
-    const auto real_fn =
-        reinterpret_cast<PfnMultiDrawElementsIndirectCount>(g_real_count_core.load(std::memory_order_acquire));
-    if (real_fn == nullptr) return;
+    const auto table = acquireCurrentDispatchTable();
+    if (!table || table->multi_draw_count_core == nullptr) {
+        countUnresolvedCall();
+        return;
+    }
+    const auto real_fn = reinterpret_cast<PfnMultiDrawElementsIndirectCount>(table->multi_draw_count_core);
     profiler().increment(Counter::IndirectCountForwarded, 1);
     real_fn(mode, type, indirect, drawcount, maxdrawcount, stride);
 }
