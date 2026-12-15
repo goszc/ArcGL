@@ -1,0 +1,27 @@
+LIBRARY arcgl_gl
+EXPORTS
+    wglGetProcAddress=arcgl_wglGetProcAddress
+    wglGetDefaultProcAddress=arcgl_wglGetDefaultProcAddress
+    wglCreateContext=arcgl_wglCreateContext
+    wglDeleteContext=arcgl_wglDeleteContext
+    wglMakeCurrent=arcgl_wglMakeCurrent
+    wglGetCurrentContext=arcgl_wglGetCurrentContext
+    wglGetCurrentDC=arcgl_wglGetCurrentDC
+    wglShareLists=arcgl_wglShareLists
+    wglCopyContext=arcgl_wglCopyContext
+    wglChoosePixelFormat=arcgl_wglChoosePixelFormat
+    wglDescribePixelFormat=arcgl_wglDescribePixelFormat
+    wglGetPixelFormat=arcgl_wglGetPixelFormat
+    wglSetPixelFormat=arcgl_wglSetPixelFormat
+    wglSwapBuffers=arcgl_wglSwapBuffers
+    wglSwapLayerBuffers=arcgl_wglSwapLayerBuffers
+    wglSwapMultipleBuffers=arcgl_wglSwapMultipleBuffers
+    wglCreateLayerContext=arcgl_wglCreateLayerContext
+    wglDescribeLayerPlane=arcgl_wglDescribeLayerPlane
+    wglGetLayerPaletteEntries=arcgl_wglGetLayerPaletteEntries
+    wglSetLayerPaletteEntries=arcgl_wglSetLayerPaletteEntries
+    wglRealizeLayerPalette=arcgl_wglRealizeLayerPalette
+    wglUseFontBitmapsA=arcgl_wglUseFontBitmapsA
+    wglUseFontBitmapsW=arcgl_wglUseFontBitmapsW
+    wglUseFontOutlinesA=arcgl_wglUseFontOutlinesA
+    wglUseFontOutlinesW=arcgl_wglUseFontOutlinesW

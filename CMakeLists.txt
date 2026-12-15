@@ -50,6 +50,10 @@ add_library(arcgl_gl SHARED
 )
 target_include_directories(arcgl_gl PRIVATE src)
 arcgl_apply_warnings(arcgl_gl)
+if(MSVC)
+    # MSVC cannot redeclare SDK WGL imports with dllexport; export aliases from a .def file.
+    target_sources(arcgl_gl PRIVATE src/wgl/arcgl_gl.def)
+endif()
 target_link_libraries(arcgl_gl PRIVATE gdi32 user32)
 set_target_properties(arcgl_gl PROPERTIES PREFIX "" OUTPUT_NAME "arcgl_gl")
 source_group("src" FILES
@@ -63,6 +67,10 @@ if(ARCGL_BUILD_BENCHMARKS)
     target_include_directories(arcgl_probe_dsa_clear PRIVATE src)
     arcgl_apply_warnings(arcgl_probe_dsa_clear)
     target_link_libraries(arcgl_probe_dsa_clear PRIVATE opengl32 gdi32 user32)
+
+    add_executable(arcgl_microbench benchmarks/microbench_gl.cpp)
+    arcgl_apply_warnings(arcgl_microbench)
+    target_link_libraries(arcgl_microbench PRIVATE opengl32 gdi32 user32)
 endif()
 
 if(ARCGL_BUILD_TESTS)
