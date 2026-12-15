@@ -3,28 +3,50 @@ package dev.arcgl.diagnostics;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
-import java.util.ArrayList;
+import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
 /**
  * Deterministic single-player benchmark orchestration. Game mutations occur on
- * the client/render thread; statistics finalization runs off-thread.
+ * the client/render thread; statistics, pass summaries and raw export run
+ * off-thread. GPU and pass samples are attributed to the originating frame's
+ * benchmark/scenario/phase/context ids, never to completion order.
  */
 final class BenchmarkManager {
     private static final int MAX_FRAME_SAMPLES = 262144;
     private static final int MAX_GPU_SAMPLES = 32768;
     private static final int MAX_JOBS = 32;
+    private static final int MAX_PASS_ROWS = 16384;
+    private static final int MAX_COUNTER_ROWS = 4096;
     private static final Object LOCK = new Object();
     private static final Map<String, BenchmarkJob> jobs = new LinkedHashMap<>();
     private static BenchmarkJob active = null;
+    private static final AtomicLong PHASE_SEQUENCE = new AtomicLong(0);
 
     private BenchmarkManager() {}
+
+    /** Frame-end attribution result returned to FrameTelemetry. */
+    static final class FrameEnd {
+        BenchmarkJob job;
+        String benchmarkId;
+        String scenario;
+        String phase = "live";
+        long phaseId = 0L;
+        int sampleIndex = -1;
+        boolean recorded = false;
+        boolean complete = false;
+
+        static FrameEnd live() {
+            return new FrameEnd();
+        }
+    }
 
     static JsonObject start(Minecraft mc, JsonObject req) {
         if (mc.player == null || mc.level == null) {
@@ -63,6 +85,8 @@ final class BenchmarkManager {
             job.durationMs = durationMs;
             job.options = options.deepCopy();
             job.startNs = System.nanoTime();
+            job.warmupPhaseId = PHASE_SEQUENCE.incrementAndGet();
+            job.measurePhaseId = PHASE_SEQUENCE.incrementAndGet();
             job.state = warmupMs > 0 ? "warming_up" : "measuring";
             job.cameraStart = GameControl.cameraSnapshot(mc);
             LocalPlayer player = mc.player;
@@ -98,20 +122,27 @@ final class BenchmarkManager {
         }
     }
 
-    static void onFrameBegin(long now) {
+    /**
+     * Called at renderFrame HEAD. Applies deterministic camera motion and
+     * returns the provisional frame tag (refined at frame end if the frame
+     * crosses a warmup/measurement boundary).
+     */
+    static FrameTag onFrameBegin(long now, long frameId) {
         final BenchmarkJob job;
-        synchronized (LOCK) {
-            job = active;
-        }
-        if (job == null) return;
         final String state;
         synchronized (LOCK) {
+            job = active;
+            if (job == null) return FrameTag.LIVE;
             state = job.state;
         }
-        if (!"warming_up".equals(state) && !"measuring".equals(state)) return;
+        if (!"warming_up".equals(state) && !"measuring".equals(state)) return FrameTag.LIVE;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null) return;
+        if (player == null) {
+            return "warming_up".equals(state)
+                    ? new FrameTag(job.id, job.scenario, job.warmupPhaseId, "warmup")
+                    : new FrameTag(job.id, job.scenario, job.measurePhaseId, "measure");
+        }
         long elapsedNs = Math.max(0, now - job.startNs);
         double t = elapsedNs / 1e9;
 
@@ -152,45 +183,142 @@ final class BenchmarkManager {
                 // camera remains where it was set before measurement.
             }
         }
+        return "warming_up".equals(state)
+                ? new FrameTag(job.id, job.scenario, job.warmupPhaseId, "warmup")
+                : new FrameTag(job.id, job.scenario, job.measurePhaseId, "measure");
     }
 
-    static void onFrameEnd(long periodNs, long renderNs, long now) {
-        BenchmarkJob toFinish = null;
-        boolean completedByTime = false;
+    /**
+     * Frame-end state transition and sample attribution. Does not finish the
+     * job; FrameTelemetry updates the originating GPU/pass capture metadata
+     * with the returned ids, then calls {@link #completeFrameEnd}.
+     */
+    static FrameEnd attributeFrameEnd(long periodNs, long renderNs, long now) {
         synchronized (LOCK) {
             BenchmarkJob job = active;
-            if (job == null) return;
+            if (job == null) return FrameEnd.live();
+            if (!"warming_up".equals(job.state) && !"measuring".equals(job.state)) return FrameEnd.live();
             long elapsedNs = Math.max(0, now - job.startNs);
             long warmupNs = job.warmupMs * 1_000_000L;
             long totalNs = warmupNs + job.durationMs * 1_000_000L;
             if ("warming_up".equals(job.state) && elapsedNs >= warmupNs) {
                 job.state = "measuring";
             }
+            FrameEnd fe = new FrameEnd();
+            fe.job = job;
+            fe.benchmarkId = job.id;
+            fe.scenario = job.scenario;
             if ("measuring".equals(job.state)) {
+                fe.phase = "measure";
+                fe.phaseId = job.measurePhaseId;
                 if (job.samples < MAX_FRAME_SAMPLES) {
-                    job.periods[job.samples] = periodNs;
-                    job.renderNs[job.samples] = renderNs;
+                    int idx = job.samples;
+                    job.periods[idx] = periodNs;
+                    job.renderNs[idx] = renderNs;
                     job.samples++;
+                    fe.recorded = true;
+                    fe.sampleIndex = idx;
+                    if (PassTelemetry.HOOKS_ENABLED && job.gpuByFrame == null) {
+                        job.gpuByFrame = new long[MAX_FRAME_SAMPLES];
+                    }
                 } else {
                     job.samplesDropped++;
                 }
                 if (elapsedNs >= totalNs) {
-                    toFinish = job;
-                    completedByTime = true;
+                    fe.complete = true;
                 }
+            } else {
+                fe.phase = "warmup";
+                fe.phaseId = job.warmupPhaseId;
             }
+            return fe;
         }
-        if (toFinish != null) finishJob(toFinish, completedByTime);
     }
 
-    static void onGpuSample(long gpuNs) {
-        BenchmarkJob job;
+    /** Track that the frame's whole-frame GPU query was issued (for pending_at_end accounting). */
+    static void onGpuQueryTracked(FrameEnd fe) {
+        if (fe == null || fe.job == null || !fe.recorded) return;
         synchronized (LOCK) {
-            job = active;
-            if (job == null || !"measuring".equals(job.state)) return;
+            BenchmarkJob job = fe.job;
+            if ("measuring".equals(job.state) && fe.phaseId == job.measurePhaseId && fe.sampleIndex < job.samples) {
+                job.gpuQueryFrames++;
+            }
+        }
+    }
+
+    static void completeFrameEnd(FrameEnd fe, long now) {
+        if (fe != null && fe.complete && fe.job != null) {
+            finishJob(fe.job, true);
+        }
+    }
+
+    /**
+     * Resolve one whole-frame GPU sample using its originating frame tag.
+     * Returns true when the sample was accepted into the originating job's
+     * current measuring phase; warmup/live/previous-run/finalized samples are
+     * rejected by id and never enter another run.
+     */
+    static boolean onGpuSample(long frameId, String benchmarkId, String scenario, long phaseId, String phase,
+                               int contextId, boolean recorded, int sampleIndex, long gpuNs) {
+        synchronized (LOCK) {
+            if (!recorded || sampleIndex < 0 || benchmarkId == null || !"measure".equals(phase)) return false;
+            BenchmarkJob job = jobs.get(benchmarkId);
+            if (job == null || !"measuring".equals(job.state)) return false;
+            if (phaseId != job.measurePhaseId) return false;
+            if (!job.scenario.equals(scenario)) return false;
+            if (sampleIndex >= job.samples) return false;
             if (job.gpuSamples < MAX_GPU_SAMPLES) {
                 job.gpuSamplesList[job.gpuSamples++] = gpuNs;
+            } else {
+                job.gpuSamplesDropped++;
             }
+            if (job.gpuByFrame != null && sampleIndex < job.gpuByFrame.length) {
+                job.gpuByFrame[sampleIndex] = gpuNs;
+            }
+            job.gpuResolvedCount++;
+            return true;
+        }
+    }
+
+    static void onGpuInvalidSample(long frameId, String benchmarkId, String scenario, long phaseId, String phase,
+                                   int contextId, boolean recorded, int sampleIndex) {
+        if (!recorded || benchmarkId == null || sampleIndex < 0 || !"measure".equals(phase)) return;
+        synchronized (LOCK) {
+            BenchmarkJob job = jobs.get(benchmarkId);
+            if (job == null || !"measuring".equals(job.state)) return;
+            if (phaseId == job.measurePhaseId && job.scenario.equals(scenario) && sampleIndex < job.samples) {
+                job.gpuInvalidCount++;
+            }
+        }
+    }
+
+    /** Route one resolved pass interval row to the originating job phase, if still measuring. */
+    static void onPassSample(long frameId, int sampleIndex, String benchmarkId, String scenario, long phaseId,
+                             String phase, int contextId, int passId, int parentPassId, int parentInstance,
+                             int instance, int depth, long gpuNs, long cpuNs, long framePeriodNs, long frameCpuNs) {
+        if (benchmarkId == null || !"measure".equals(phase)) return;
+        synchronized (LOCK) {
+            BenchmarkJob job = jobs.get(benchmarkId);
+            if (job == null || !"measuring".equals(job.state)) return;
+            if (phaseId != job.measurePhaseId || !job.scenario.equals(scenario)) return;
+            if (sampleIndex < 0 || sampleIndex >= job.samples) return;
+            if (job.passRows == null) job.passRows = new PassBuffer(MAX_PASS_ROWS, false);
+            boolean ok = job.passRows.add(frameId, sampleIndex, benchmarkId, scenario, phaseId, phase, contextId,
+                    passId, parentPassId, parentInstance, instance, depth, gpuNs, cpuNs, framePeriodNs, frameCpuNs);
+            if (!ok) job.passRowsDropped++;
+        }
+    }
+
+    /** Route one CPU-side counter snapshot row to the originating measuring job phase. */
+    static void onPassCounters(PassCountersBuffer.Row row) {
+        if (row == null || row.benchmarkId == null || !"measure".equals(row.phase)) return;
+        synchronized (LOCK) {
+            BenchmarkJob job = jobs.get(row.benchmarkId);
+            if (job == null || !"measuring".equals(job.state)) return;
+            if (row.phaseId != job.measurePhaseId || !job.scenario.equals(row.scenario)) return;
+            if (row.frameSampleIndex < 0 || row.frameSampleIndex >= job.samples) return;
+            if (job.counterRows == null) job.counterRows = new PassCountersBuffer(MAX_COUNTER_ROWS);
+            job.counterRows.add(row);
         }
     }
 
@@ -209,32 +337,74 @@ final class BenchmarkManager {
     }
 
     private static void finishJob(BenchmarkJob job, boolean naturalEnd) {
+        // Non-blocking harvest of results that are already available before
+        // snapshotting; in-flight queries are never waited for.
+        FrameTelemetry.collectAvailableNow();
+        final int sampleCount;
+        final long[] periods;
+        final long[] render;
+        final long[] gpu;
+        final long[] gpuByFrame;
+        final PassBuffer passRows;
+        final PassCountersBuffer counterRows;
+        final int passRowsDropped;
+        final int counterRowsDropped;
+        final int gpuSamplesDropped;
+        final long gpuQueryFrames;
+        final long gpuResolvedCount;
+        final long gpuInvalidCount;
+        final String id;
+        final String scenario;
+        final long warmupMs;
+        final long durationMs;
+        final long measuredMs;
+        final int dropped;
+        final int lodChanges;
+        final JsonObject options;
+        final JsonObject cameraStart;
+        final JsonObject cameraEnd;
+        final boolean endedNaturally = naturalEnd;
+        final JsonObject passQueryStats;
         synchronized (LOCK) {
-            if (job.state.equals("finalizing") || job.state.equals("completed") || job.state.equals("stopped")) {
+            if (job.state.equals("finalizing") || job.state.equals("completed")
+                    || job.state.equals("stopped") || job.state.equals("failed")) {
                 return;
             }
             job.state = "finalizing";
             job.measuredEndNs = System.nanoTime();
             job.cameraEnd = GameControl.cameraSnapshot(Minecraft.getInstance());
+            sampleCount = job.samples;
+            periods = new long[sampleCount];
+            render = new long[sampleCount];
+            gpu = new long[job.gpuSamples];
+            System.arraycopy(job.periods, 0, periods, 0, sampleCount);
+            System.arraycopy(job.renderNs, 0, render, 0, sampleCount);
+            System.arraycopy(job.gpuSamplesList, 0, gpu, 0, job.gpuSamples);
+            gpuByFrame = job.gpuByFrame != null ? Arrays.copyOf(job.gpuByFrame, sampleCount) : null;
+            passRows = job.passRows != null ? job.passRows.copyLinear() : null;
+            counterRows = job.counterRows != null ? job.counterRows.copyLinear() : null;
+            passRowsDropped = job.passRowsDropped;
+            counterRowsDropped = job.counterRows != null ? job.counterRows.dropped() : 0;
+            gpuSamplesDropped = job.gpuSamplesDropped;
+            gpuQueryFrames = job.gpuQueryFrames;
+            gpuResolvedCount = job.gpuResolvedCount;
+            gpuInvalidCount = job.gpuInvalidCount;
+            // Release raw buffers retained for export; the summary is attached after finalization.
+            job.gpuByFrame = null;
+            job.passRows = null;
+            job.counterRows = null;
+            id = job.id;
+            scenario = job.scenario;
+            warmupMs = job.warmupMs;
+            durationMs = job.durationMs;
+            measuredMs = Math.max(0, (job.measuredEndNs - job.startNs) / 1_000_000L);
+            dropped = job.samplesDropped;
+            lodChanges = Math.max(0, job.lodToggleCount);
+            options = job.options.deepCopy();
+            cameraStart = job.cameraStart;
+            cameraEnd = job.cameraEnd;
+            passQueryStats = PassTelemetry.snapshotQueryStats();
         }
-        final int sampleCount = job.samples;
-        final long[] periods = new long[sampleCount];
-        final long[] render = new long[sampleCount];
-        final long[] gpu = new long[job.gpuSamples];
-        System.arraycopy(job.periods, 0, periods, 0, sampleCount);
-        System.arraycopy(job.renderNs, 0, render, 0, sampleCount);
-        System.arraycopy(job.gpuSamplesList, 0, gpu, 0, job.gpuSamples);
-        final String id = job.id;
-        final String scenario = job.scenario;
-        final long warmupMs = job.warmupMs;
-        final long durationMs = job.durationMs;
-        final long measuredMs = Math.max(0, (job.measuredEndNs - job.startNs) / 1_000_000L);
-        final int dropped = job.samplesDropped;
-        final int lodChanges = Math.max(0, job.lodToggleCount);
-        final JsonObject options = job.options.deepCopy();
-        final JsonObject cameraStart = job.cameraStart;
-        final JsonObject cameraEnd = job.cameraEnd;
-        final boolean endedNaturally = naturalEnd;
 
         CompletableFuture.runAsync(() -> {
             try {
@@ -266,16 +436,67 @@ final class BenchmarkManager {
                 gj.add("p95_ms", nullable(s.gpuP95Ms));
                 gj.add("p99_ms", nullable(s.gpuP99Ms));
                 gj.addProperty("method", "asynchronous GL_TIME_ELAPSED query pool around Minecraft.renderFrame; no glFinish");
+                gj.addProperty("attribution", "matched by originating frame_id/benchmark_id/phase_id/context_id; warmup, live and previous-run samples excluded");
+                gj.addProperty("pending_at_end", Math.max(0L, gpuQueryFrames - gpuResolvedCount - gpuInvalidCount));
+                gj.addProperty("invalid", gpuInvalidCount);
+                gj.addProperty("frame_queries_issued", gpuQueryFrames);
+                if (gpuSamplesDropped > 0) gj.addProperty("dropped_buffer_full", gpuSamplesDropped);
                 if (!gpuOk) gj.addProperty("reason", FrameTelemetry.gpuReason());
                 result.add("gpu_time_ms", gj);
                 result.add("camera_start", cameraStart);
                 result.add("camera_end", cameraEnd);
                 result.add("options", options);
                 result.addProperty("lod_toggles", lodChanges);
+
+                // Pass profiling summary + end-of-run raw export (off-thread, bounded).
+                JsonObject passSummary;
+                final boolean passMode = PassTelemetry.HOOKS_ENABLED;
+                if (passMode) {
+                    Path gameDir = null;
+                    try {
+                        DiagnosticsRuntime rt = DiagnosticsRuntime.get();
+                        gameDir = rt == null ? null : rt.gameDir();
+                    } catch (Throwable ignored) {
+                    }
+                    JsonObject rawExport = null;
+                    int rowCount = passRows == null ? 0 : passRows.size();
+                    int counterCount = counterRows == null ? 0 : counterRows.size();
+                    if (rowCount > 0 || counterCount > 0) {
+                        rawExport = PassRawExport.write(gameDir, id, scenario, passRows, counterRows, gpuByFrame,
+                                sampleCount, passQueryStats, passRowsDropped, counterRowsDropped);
+                    } else {
+                        rawExport = new JsonObject();
+                        rawExport.addProperty("written", false);
+                        rawExport.addProperty("reason", "no pass samples in run");
+                        rawExport.addProperty("rows", 0);
+                        rawExport.addProperty("counter_rows", 0);
+                    }
+                    String gateReason = VoxyHookGate.supportedVersionReason();
+                    PassSummarizer.Input pin = new PassSummarizer.Input();
+                    pin.benchmarkId = id;
+                    pin.scenario = scenario;
+                    pin.mode = PassTelemetry.MODE;
+                    pin.sampleEvery = PassTelemetry.SAMPLE_EVERY;
+                    pin.available = gateReason == null;
+                    pin.reason = gateReason;
+                    pin.frameSamples = sampleCount;
+                    pin.gpuByFrame = gpuByFrame;
+                    pin.rowsDropped = passRowsDropped;
+                    pin.rows = passRows;
+                    pin.counters = counterRows;
+                    pin.queryStats = passQueryStats;
+                    pin.rawExport = rawExport;
+                    passSummary = PassSummarizer.summarize(pin);
+                } else {
+                    passSummary = PassSummarizer.unavailableSummary(id, scenario, PassTelemetry.MODE,
+                            PassTelemetry.SAMPLE_EVERY, PassTelemetry.disabledReasonText(), passQueryStats);
+                }
+                result.add("passes", passSummary);
                 result.add("voxy", VoxyInspector.collect());
 
                 synchronized (LOCK) {
                     job.result = result;
+                    job.passSummary = passSummary.deepCopy();
                     job.state = endedNaturally ? "completed" : "stopped";
                     job.completedAtMs = System.currentTimeMillis();
                 }
@@ -298,6 +519,18 @@ final class BenchmarkManager {
             job = jobs.get(id);
             if (job == null) return null;
             return job.toJson();
+        }
+    }
+
+    static JsonObject getJobPasses(String id) {
+        BenchmarkJob job;
+        synchronized (LOCK) {
+            job = jobs.get(id);
+            if (job == null) return null;
+            if (job.passSummary == null) {
+                throw new IllegalStateException("job is not finalized yet");
+            }
+            return job.passSummary.deepCopy();
         }
     }
 
@@ -361,15 +594,26 @@ final class BenchmarkManager {
         volatile String state = "warming_up";
         volatile String error = null;
         volatile JsonObject result = null;
+        volatile JsonObject passSummary = null;
         long startNs;
         long measuredEndNs;
         long completedAtMs;
+        long warmupPhaseId;
+        long measurePhaseId;
         final long[] periods = new long[MAX_FRAME_SAMPLES];
         final long[] renderNs = new long[MAX_FRAME_SAMPLES];
         int samples = 0;
         int samplesDropped = 0;
         final long[] gpuSamplesList = new long[MAX_GPU_SAMPLES];
         int gpuSamples = 0;
+        int gpuSamplesDropped = 0;
+        long[] gpuByFrame = null;
+        long gpuQueryFrames = 0;
+        long gpuResolvedCount = 0;
+        long gpuInvalidCount = 0;
+        PassBuffer passRows = null;
+        int passRowsDropped = 0;
+        PassCountersBuffer counterRows = null;
         double startX, startY, startZ;
         float startYaw, startPitch;
         double rotationSpeedDps = 90.0;

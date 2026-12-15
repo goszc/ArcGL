@@ -104,6 +104,9 @@ final class DiagnosticsRuntime {
         if (stopping) return;
         stopping = true;
         try {
+            FrameTelemetry.onClientStopping();
+        } catch (Throwable ignored) {}
+        try {
             if (server != null) server.stop();
         } catch (Throwable ignored) {}
         try {
@@ -208,6 +211,15 @@ final class DiagnosticsRuntime {
         return BenchmarkManager.getJob(id);
     }
 
+    JsonObject jobPassesJson(String id) {
+        return BenchmarkManager.getJobPasses(id);
+    }
+
+    /** Live pass profiling status/recent summary; safe off the render thread (no GL calls). */
+    JsonObject passesStatusJson() {
+        return PassTelemetry.statusJson();
+    }
+
     private JsonObject buildHardware() {
         JsonObject cached = hardwareCache;
         if (cached == null) {
@@ -309,6 +321,8 @@ final class DiagnosticsRuntime {
         gpu.add("p99_ms", nullable(s.gpuP99Ms));
         gpu.addProperty("last_ms", FrameTelemetry.lastGpuNs() > 0 ? FrameTelemetry.lastGpuNs() / 1e6 : null);
         gpu.addProperty("method", "asynchronous GL_TIME_ELAPSED pool around renderFrame; results polled only when available; no glFinish");
+        gpu.addProperty("attribution", "samples belong to the originating frame_id/benchmark_id/phase_id/context_id, not completion time");
+        gpu.add("query_stats", FrameTelemetry.gpuQueryStatsJson());
         o.add("gpu_timer_queries", gpu);
 
         Runtime r = Runtime.getRuntime();

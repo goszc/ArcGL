@@ -1,0 +1,22 @@
+{
+  "required": false,
+  "package": "dev.arcgl.diagnostics.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "plugin": "dev.arcgl.diagnostics.mixin.VoxyPassMixinPlugin",
+  "client": [
+    "VoxyRenderSystemPassMixin",
+    "BoundRendererPassMixin",
+    "DepthFramebufferPassMixin",
+    "AbstractRenderPipelinePassMixin",
+    "MDICSectionRendererPassMixin",
+    "HiZBufferPassMixin",
+    "AsyncNodeManagerPassMixin",
+    "NodeCleanerPassMixin",
+    "HierarchicalOcclusionTraverserPassMixin",
+    "NormalRenderPipelinePassMixin",
+    "IrisRenderPipelinePassMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

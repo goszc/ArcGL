@@ -208,11 +208,19 @@ final class DiagnosticsHttpServer {
                     case "/voxy": return json(200, runtime.voxyJson());
                     case "/voxy/depth": return json(200, runtime.callOnClientThread(VoxyInspector::depthReadback, 8000));
                     case "/errors": return json(200, runtime.errorsJson());
+                    case "/passes": return json(200, runtime.passesStatusJson());
                     default:
                         if (path.startsWith("/jobs/")) {
-                            String id = path.substring("/jobs/".length());
-                            if (!JOB_ID.matcher(id).matches()) throw new IllegalArgumentException("invalid job id");
-                            JsonObject job = runtime.jobJson(id);
+                            String rest = path.substring("/jobs/".length());
+                            if (rest.endsWith("/passes")) {
+                                String passJobId = rest.substring(0, rest.length() - "/passes".length());
+                                if (!JOB_ID.matcher(passJobId).matches()) throw new IllegalArgumentException("invalid job id");
+                                JsonObject passes = runtime.jobPassesJson(passJobId);
+                                if (passes == null) return json(404, errorBody("not_found", "unknown job id"));
+                                return json(200, passes);
+                            }
+                            if (!JOB_ID.matcher(rest).matches()) throw new IllegalArgumentException("invalid job id");
+                            JsonObject job = runtime.jobJson(rest);
                             if (job == null) return json(404, errorBody("not_found", "unknown job id"));
                             return json(200, job);
                         }
