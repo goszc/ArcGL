@@ -1,3 +1,7 @@
+# Local tool downloads (Gradle/JDK/tools; never committed)
+.tools/
+.gradle/
+
 # Build outputs
 build/
 out/
