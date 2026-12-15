@@ -87,5 +87,12 @@ Evidence (raw local): `reports/local/steps/headless_c1_gate.json`, `reports/loca
 - **Representativeness:** historical visible-window native_noiris run (1920x1080 fullscreen, old profile) 126.2 fps / GPU 6.98ms vs hidden 1280x720 native headless 131.9 fps / GPU 6.48ms; same order and GPU/frame-time balance; not a same-resolution controlled visible comparison (policy forbids routine visible runs).
 - **Agent deliverables merged locally:** CI workflows, PowerShell scripts, compare/dashboard/diagnostics Python tools, docs HTTP/API/diagnostics, upstream drafts, profile JSON (microbench target pending agent completion).
 
+## MSVC Release artifact local validation (2026-12-15) — PASSED
+- GitHub Actions run `49614802745` on commit `6b32d94`: **MSVC Debug (x64) success, MSVC Release (x64) success, Fabric diagnostics mod success**. CodeQL was still in progress / private-repo availability to be confirmed from the check list.
+- Downloaded `arcgl-windows-x64-Release` artifact: `arcgl_gl.dll` 119,808 bytes, SHA-256 `4B8F64A763020F69962AB211900FB2DC698B4EDEA5A0F6E156565B3756379F6F`; MSVC-built `arcgl-diagnostics-0.1.0.jar` 84,963 bytes.
+- On B580 / driver 32.0.101.8991: MSVC `arcgl_unit_tests.exe` exit 0 (`arcgl_unit_tests: PASS`); MSVC `arcgl_probe_dsa_clear.exe 3 3 1` reproduces silent no-op (named unbound 1,902,720 middle @0.25, 0 ones, error 0; control 1,902,720 ones); MSVC proxy self-test PASS exit 0 (normal + safe mode).
+- Headless runner with MSVC Release DLL + CI mod jar: exit 0, 557 frames, 138.92 avg FPS, 103.29 1% low, GPU 6.27 ms; `arcgl.log` confirms trusted System32 loader, wrapper, B580/8991 verified profile; `arcgl_stats.json` 4,645/4,645 clear calls wrapped, 0 passthrough. Sanitized summary: `reports/benchmarks/msvc_release_validation_20261215.json`; raw local under `reports/local/`.
+- Local MSVC Build Tools installation is therefore no longer a blocker for validated artifacts; optional admin install remains approval-gated.
+
 ## Next task
-Commit/push headless harness + agent deliverables, open PRs, verify CI (MSVC build artifacts + Fabric mod job); run 5+ alternated headless A/B runs (native vs ArcGL workaround, Iris off/on) via `tools/run_benchmark.py`; then native microbenchmarks for indirect draw/perf and CI-built MSVC DLL local validation.
+Merge PR #15 after final CI check review; run alternated separate-launch headless A/B groups (native vs ArcGL workaround, Iris off/on) and remaining scenarios A–L/PresentMon; expand safe diagnostics (no raw depth/back-buffer readbacks that crash driver 8991); prepare draft v0.0.1 release and dashboard with real data.

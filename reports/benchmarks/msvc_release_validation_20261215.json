@@ -1,0 +1,44 @@
+{
+  "schema": "arcgl.validation.summary.v1",
+  "date_utc": "2026-12-15",
+  "commit_sha": "6b32d94d5e71f95eef5c8c0f9a2fdcd96c2025cf",
+  "ci_run_id": 49614802745,
+  "workflow_result": {
+    "MSVC_Debug_x64": "success",
+    "MSVC_Release_x64": "success",
+    "Fabric_diagnostics_mod": "success"
+  },
+  "artifact": {
+    "name": "arcgl-windows-x64-Release",
+    "file": "arcgl_gl.dll",
+    "bytes": 119808,
+    "sha256": "4B8F64A763020F69962AB211900FB2DC698B4EDEA5A0F6E156565B3756379F6F",
+    "mod_jar_bytes": 84963
+  },
+  "local_b580_validation": {
+    "gpu": "Intel(R) Arc(TM) B580 Graphics",
+    "driver": "32.0.101.8991",
+    "user_mode": "hidden GLFW window 1280x720, -Darcgl.headless=true, ArcGL Lab isolated instance",
+    "unit_tests": "PASS (exit 0)",
+    "msvc_probe_dsa_clear_gl33_dsa": {
+      "control_bind_clear_ones": 1902720,
+      "named_unbound_ones": 0,
+      "named_unbound_middle": 1902720,
+      "error": 0
+    },
+    "proxy_selftest": "PASS exit 0 (20 checks incl. read/draw binding restoration, scissor, depth mask, pre-existing GL_INVALID_ENUM preservation)",
+    "proxy_selftest_safe_mode": "PASS exit 0 (identical genuine pointers)",
+    "headless_runner_smoke": {
+      "runner_exit": 0,
+      "frames": 557,
+      "avg_fps": 138.9220086107203,
+      "low_1pct_fps": 103.28746795936672,
+      "gpu_avg_ms": 6.2700030647482015,
+      "framebuffer_clear_calls": 4645,
+      "framebuffer_clear_wrapped": 4645,
+      "framebuffer_clear_passthrough": 0,
+      "raw_result_local": "reports/local/benchmarks/20261215-152843-msvc_release_headless_smoke/result.json"
+    }
+  },
+  "notes": "Local raw evidence remains git-ignored; this sanitized summary contains no user paths, tokens, saves or proprietary binaries. Voxy/Minecraft/third-party jars are not included."
+}
