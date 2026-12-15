@@ -1,0 +1,106 @@
+{
+  "schema": "arcgl.hardware_profile.v1",
+  "profile_id": "intel-battlemage-b580-32.0.101.8991",
+  "description": "Verified local hardware/driver profile for Intel Arc B580 on Windows 11 with Intel driver 32.0.101.8991. Sanitized for publication; raw inventory stays local.",
+  "sanitized": true,
+  "verified_at_utc": "2026-12-15",
+  "gpu": {
+    "vendor": "Intel",
+    "vendor_id": "8086",
+    "device_id": "E20B",
+    "subsystem_vendor_id": "8069",
+    "subsystem_device_id": "6688",
+    "name": "Intel Arc B580 Graphics",
+    "architecture": "Battlemage (Xe2)",
+    "vram_bytes": 12884901888,
+    "rebar": null,
+    "pcie_link": null,
+    "rebar_reason": "Not reliably exposed by standard Win32 WMI or display-class registry properties on the test system; recorded as unknown.",
+    "pcie_link_reason": "Not reliably exposed by standard Win32 WMI or display-class registry properties on the test system; recorded as unknown."
+  },
+  "platform": {
+    "os": "Windows 11 Pro",
+    "os_build": "26300",
+    "architecture": "x64"
+  },
+  "driver": {
+    "version": "32.0.101.8991",
+    "whql_date": "2026-08-23",
+    "provider": "Intel Corporation",
+    "icd": "igxe2hpgicd64.dll"
+  },
+  "opengl": {
+    "vendor": "Intel",
+    "renderer": "Intel(R) Arc(TM) B580 Graphics",
+    "version_3_3_core": "3.3.0 - Build 32.0.101.8991",
+    "version_4_6_core": "4.6.0 - Build 32.0.101.8991",
+    "minecraft_context_version": "3.3.0"
+  },
+  "match": {
+    "vendor_contains": "Intel",
+    "renderer_contains": [
+      "Intel",
+      "Arc",
+      "B580"
+    ],
+    "driver_build": "32.0.101.8991",
+    "note": "Matches src/hardware/profile.cpp classification: Intel vendor, Intel renderer containing Arc and B580, parsed driver build 32.0.101.8991. Vendor/renderer strings are still verified on every launch and software renderers are rejected."
+  },
+  "verified_facts": [
+    {
+      "id": "EXP-0001",
+      "kind": "driver_defect",
+      "status": "confirmed",
+      "title": "DSA immutable depth clear is a silent no-op on Intel Arc B580 driver 32.0.101.8991",
+      "summary": "glClearNamedFramebufferfv(fbo, GL_DEPTH, 0, {1.0}) returns GL_NO_ERROR and reports a complete framebuffer while leaving a DSA-created immutable GL_DEPTH_COMPONENT24 texture unchanged when fbo is not the current draw framebuffer.",
+      "affected_contexts": [
+        "3.3.0 core",
+        "4.6.0 core"
+      ],
+      "observations": {
+        "glClearNamedFramebufferfv_unbound_DSA_immutable_depth": "No GL error; framebuffer complete (36053); all depth samples remain at the pre-filled 0.25 (4096/4096 at 64x64 and 1902720/1902720 at 1920x991).",
+        "bind_glClearBufferfv": "Writes 1.0 to all samples.",
+        "named_clear_while_target_bound": "Writes 1.0 to all samples.",
+        "classic_mutable_objects": "Did not reproduce the failure."
+      },
+      "workaround": "Only on matching verified hardware/profile: bind the target draw framebuffer with glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target), call glClearBufferfv, then restore the previous draw binding; preserve read binding, scissor, depth mask, attachments and error behavior.",
+      "evidence": "EXPERIMENTS.md (EXP-0001); local raw reports/local/probe_dsa_{3_3,4_6}_{0,1}.json (not committed)",
+      "confidence": "Confirmed locally on B580 / driver 32.0.101.8991 across 64x64 and 1920x991 targets."
+    },
+    {
+      "id": "ARCGL-PROXY-SELFTEST",
+      "kind": "proxy_self_test",
+      "status": "pass",
+      "title": "ArcGL proxy self-test passes on B580 including safe mode",
+      "summary": "arcgl_proxy_selftest reports 20/20 PASS on the B580 with driver 32.0.101.8991, including the safe-mode pass-through check; validates wrapper semantics (draw/read binding restoration, scissor, depth mask and error preservation).",
+      "evidence": "Local diagnostic run: reports/local/selftest_arcgl.log and build/diag/arcgl_proxy_selftest.exe (diagnostic GCC build; MSVC build is produced by CI). Hardware tests exit 77 and are reported as skipped by CTest when no hardware GL 3.3 context is available.",
+      "confidence": "Verified locally on B580 / driver 32.0.101.8991 with the diagnostic GCC build."
+    }
+  ],
+  "feature_gates": {
+    "safe_mode": false,
+    "profiling": false,
+    "state_cache": false,
+    "framebuffer_clear_workaround": "auto",
+    "indirect_draw_workaround": false,
+    "shader_cache": false,
+    "experimental": false
+  },
+  "feature_gate_notes": {
+    "safe_mode": "Off by default. When enabled, every resolved function pointer is the genuine driver pointer and no compatibility wrapper runs; rollback is restart-based.",
+    "profiling": "Off by default. Optional buffered counters/timings with no per-call disk writes.",
+    "state_cache": "Off by default. Unverified optimization; enable only after hardware correctness tests and no-regression evidence.",
+    "framebuffer_clear_workaround": "auto enables the workaround only when the verified B580 + driver 32.0.101.8991 profile matches; otherwise off (and always bypassed by safe_mode).",
+    "indirect_draw_workaround": "Off by default. The indirect-count slowdown hypothesis is unconfirmed; enable only after semantics-safe, measured evidence.",
+    "shader_cache": "Off by default. Program-binary cache remains research-only until verified.",
+    "experimental": "Off by default. Opt-in experiments only; never enabled automatically."
+  },
+  "indirect_draw_status": {
+    "status": "unconfirmed",
+    "note": "Public reports (Voxy #333, IGCIT #1350) describe indirect-count overhead on Arc; this has not yet been reproduced or measured locally on driver 32.0.101.8991. Keep indirect_draw_workaround=false."
+  },
+  "ci_validation": {
+    "has_b580_hardware": false,
+    "note": "GitHub Actions windows-latest runners have no Intel Arc B580 and cannot validate hardware-specific behavior. CI builds with MSVC and runs unit tests; hardware GL tests skip with exit code 77. Hardware validation must run locally on the B580 against the exact commit SHA."
+  }
+}

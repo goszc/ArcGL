@@ -277,6 +277,19 @@ final class VoxyInspector {
      */
     static JsonObject depthReadback() {
         JsonObject out = new JsonObject();
+        // SAFETY: repeated native driver crashes (EXCEPTION_ACCESS_VIOLATION in
+        // igxe2hpgicd64.dll+0x60058) occurred on driver 32.0.101.8991 when reading
+        // hidden-window back buffers / depth textures with glReadPixels / glGetTexImage.
+        // This diagnostic path is disabled; visual validation uses the main render
+        // target color capture (Blaze3D CommandEncoder) and Voxy metadata/debug lines.
+        out.addProperty("available", false);
+        out.addProperty("reason", "disabled for driver safety: glGetTexImage on Voxy depth target and back-buffer glReadPixels crashed igxe2hpgicd64.dll+0x60058 on driver 32.0.101.8991 during headless validation");
+        return out;
+    }
+
+    @SuppressWarnings("unused")
+    private static JsonObject depthReadbackUnsafeDisabled() {
+        JsonObject out = new JsonObject();
         try {
             Class<?> holderClass = ReflectUtil.cls(HOLDER);
             Object holder = holderClass.getMethod("getNullableHolder").invoke(null);

@@ -5,25 +5,36 @@ import com.mojang.blaze3d.platform.Window;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/** Forces a fixed-size, unfocused, hidden GLFW window and prevents monitor/fullscreen switches in headless mode. */
+/**
+ * Forces fixed framebuffer dimensions and a windowed (monitor=0) hidden context
+ * without conflicting with Sodium's existing redirect of glfwCreateWindow.
+ */
 @Mixin(Window.class)
 public abstract class WindowHeadlessMixin {
-    @Redirect(method = "createGlfwWindow", at = @At(value = "INVOKE",
-            target = "Lorg/lwjgl/glfw/GLFW;glfwCreateWindow(IILjava/lang/CharSequence;JJ)J"))
-    private static long arcgl$createWindow(int width, int height, CharSequence title, long monitor, long share) {
-        if (!ArcGlDiagnostics.headlessRequested()) {
-            return GLFW.glfwCreateWindow(width, height, title, monitor, share);
+    @ModifyVariable(method = "createGlfwWindow", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    private static int arcgl$hiddenWidth(int width) {
+        return ArcGlDiagnostics.headlessRequested() ? ArcGlDiagnostics.headlessWidth() : width;
+    }
+
+    @ModifyVariable(method = "createGlfwWindow", at = @At("HEAD"), argsOnly = true, ordinal = 1)
+    private static int arcgl$hiddenHeight(int height) {
+        return ArcGlDiagnostics.headlessRequested() ? ArcGlDiagnostics.headlessHeight() : height;
+    }
+
+    @ModifyVariable(method = "createGlfwWindow", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    private static long arcgl$hiddenMonitor(long monitor) {
+        if (ArcGlDiagnostics.headlessRequested()) {
+            GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
+            GLFW.glfwWindowHint(GLFW.GLFW_FOCUSED, GLFW.GLFW_FALSE);
+            GLFW.glfwWindowHint(GLFW.GLFW_FOCUS_ON_SHOW, GLFW.GLFW_FALSE);
+            ArcGlDiagnostics.LOGGER.info("ArcGL headless: forcing hidden window {}x{}, monitor 0",
+                    ArcGlDiagnostics.headlessWidth(), ArcGlDiagnostics.headlessHeight());
+            return 0L;
         }
-        GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
-        GLFW.glfwWindowHint(GLFW.GLFW_FOCUSED, GLFW.GLFW_FALSE);
-        GLFW.glfwWindowHint(GLFW.GLFW_FOCUS_ON_SHOW, GLFW.GLFW_FALSE);
-        final int w = ArcGlDiagnostics.headlessWidth();
-        final int h = ArcGlDiagnostics.headlessHeight();
-        final long handle = GLFW.glfwCreateWindow(w, h, title, 0L, share);
-        ArcGlDiagnostics.LOGGER.info("ArcGL headless: created hidden window {}x{} (monitor forced 0)", w, h);
-        return handle;
+        return monitor;
     }
 
     @Redirect(method = "setMode", at = @At(value = "INVOKE",

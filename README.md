@@ -73,6 +73,12 @@ design are documented in [docs/architecture.md](docs/architecture.md) and
   Voxy 0.2.19-beta and shader packs. End-to-end game validation is tracked
   separately in `PROJECT_STATE.md`.
 
+## Headless-first automated testing
+
+Routine automated validation runs Minecraft 26.2 in an isolated `ArcGL Lab` instance with a hidden GLFW window (`GLFW_VISIBLE=false`, suppressed `glfwShowWindow`, no monitor switching), no simulated input, no foreground focus requirement and no software rendering. The independently authored client Fabric mod `ArcGL Diagnostics` (`integrations/minecraft/arcgl-diagnostics`) exposes a loopback-only authenticated HTTP API for readiness, hardware/GL identity, frame/GPU timer telemetry, Voxy inspection, direct main-render-target framebuffer capture, deterministic camera/world control, benchmark scenarios and graceful quit. `tools/run_benchmark.py` orchestrates Prism launch, world loading, readiness, benchmark execution, evidence saving and cleanup; `tools/arcgl_diag.py` provides the CLI client.
+
+Headless validation evidence is recorded in `PROJECT_STATE.md` (Gate C) and `EXPERIMENTS.md` EXP-0002/0003. The hidden-window lab uses the user's normal Prism account (authorized) and only adds/modifies the isolated `ArcGL Lab` instance; original instances remain untouched. Direct back-buffer `glReadPixels` and Voxy depth-texture `glGetTexImage` caused native driver crashes on 32.0.101.8991 and are disabled.
+
 ## Installation in an isolated test instance (planned workflow)
 
 ArcGL is deliberately not installed globally. `scripts/install-test.ps1` operates

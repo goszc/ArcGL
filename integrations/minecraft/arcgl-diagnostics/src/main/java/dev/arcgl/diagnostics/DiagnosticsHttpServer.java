@@ -206,6 +206,7 @@ final class DiagnosticsHttpServer {
                     case "/metrics": return json(200, runtime.metricsJson());
                     case "/rendering": return json(200, runtime.renderingJson());
                     case "/voxy": return json(200, runtime.voxyJson());
+                    case "/voxy/depth": return json(200, runtime.callOnClientThread(VoxyInspector::depthReadback, 8000));
                     case "/errors": return json(200, runtime.errorsJson());
                     default:
                         if (path.startsWith("/jobs/")) {
@@ -250,10 +251,6 @@ final class DiagnosticsHttpServer {
                     boolean includeDepth = body.has("include_depth") && body.get("include_depth").getAsBoolean();
                     FramebufferCapture.Result result = FramebufferCapture.request(name, includeDepth);
                     return json(200, FramebufferCapture.resultJson(result, body));
-                }
-                case "/voxy/depth": {
-                    JsonObject result = runtime.callOnClientThread(VoxyInspector::depthReadback, 6000);
-                    return json(200, result);
                 }
                 case "/game/quit": {
                     JsonObject result = new JsonObject();

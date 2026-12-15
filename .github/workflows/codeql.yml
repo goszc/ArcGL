@@ -1,0 +1,53 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+# Least privilege; job-level security-events: write is required to upload CodeQL results.
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-cpp:
+    name: CodeQL C/C++ (windows-x64)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: c-cpp
+          build-mode: manual
+
+      - name: Build with MSVC for CodeQL tracing
+        shell: powershell
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Configuration Release -SkipTests
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:c-cpp
+
+# Note: code scanning upload for a private repository requires GitHub Code Security
+# (or GitHub Advanced Security) to be available/enabled for the repository. If the
+# repository plan does not include it, this workflow will fail at the CodeQL upload
+# step; CI (compile + unit tests) remains in ci.yml. Cloud CodeQL never validates
+# Intel Arc B580 driver behavior; hardware validation stays local on the B580.

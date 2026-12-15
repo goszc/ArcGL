@@ -5,8 +5,7 @@
   "client": [
     "MinecraftFrameMixin",
     "MinecraftWindowMixin",
-    "WindowHeadlessMixin",
-    "GlSurfaceCaptureMixin"
+    "WindowHeadlessMixin"
   ],
   "injectors": {
     "defaultRequire": 1

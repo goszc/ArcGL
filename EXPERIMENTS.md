@@ -39,3 +39,21 @@ candidate data, variance, correctness, stability and decision. Raw data lives in
 - **Raw evidence (local only):** `reports/local/probe_dsa_3_3_1.json`,
   `reports/local/probe_dsa_3_3_0.json`, `reports/local/probe_dsa_4_6_1.json`,
   `reports/local/probe_dsa_4_6_0.json`.
+
+## EXP-0002 — Headless-first ArcGL Diagnostics control and validation gate
+
+- **Date:** 2026-12-15 UTC; **device/driver:** B580, 32.0.101.8991, Windows 11 26300.
+- **Hypothesis/acceptance:** Minecraft 26.2 + Fabric + Voxy can run hidden, unfocused, unthrottled with real B580 OpenGL, direct render-target capture, GPU timer queries, automated world load/benchmark and graceful quit, without simulated input or visible window.
+- **Changed files:** `integrations/minecraft/arcgl-diagnostics/**` (window/frame Mixins, HTTP server, Voxy inspector, benchmark manager, FramebufferCapture, session runtime), `tools/run_benchmark.py`, `tools/arcgl_diag.py`.
+- **Method:** `python tools/run_benchmark.py --tag runner_smoke_headless --launch --quit --settle-seconds 22 --warmup-ms 3000 --duration-ms 4000 --camera=-2.4,110.0,244.9,180.0,15.0 --no-capture` (normal Prism, isolated `ArcGL Lab`, user-authorised account, `-Darcgl.headless=true -Darcgl.headless.width=1280 -Darcgl.headless.height=720`). Manual headless `headless_exp.py` adds `/framebuffer/capture` diagnostic pass.
+- **Result:** PASS — window 1280x720, GLFW_VISIBLE=FALSE, FOCUSED=FALSE, ICONIFIED=FALSE, monitor 0, MainWindowHandle 0; Intel B580 GL 3.3.0 build 8991; Voxy 0.2.19-beta NormalRenderPipeline/MDICSectionRenderer ~9.2k geometry sections; capture 1.17 MB PNG non-black 0.954, 1631 sampled colors; 639 frames in 5 s, 127.38 avg FPS, 82.27/77.85 1%/0.1% lows, GPU timer 638 samples avg 6.74 ms; graceful quit exit 0; session file deleted.
+- **Failed sub-experiments (documented/reverted):** (a) raw `glReadPixels` on hidden WGL back buffer at present crashed `igxe2hpgicd64.dll+0x60058` (`hs_err_pid14480.log`); (b) raw `glGetTexImage` on Voxy depthBoundingBuffer crashed same offset (`hs_err_pid21212.log`). Both paths removed/disabled; no TDR/security changes. Command-line Prism `--world` did not auto-join in hidden path; replaced by mod `/world/load`.
+- **Decision:** **KEEP headless harness**, **REVERT raw depth/back-buffer readbacks**; continue with main render-target capture and metadata.
+
+## EXP-0003 — Headless native vs ArcGL depth-clear workaround, Voxy no-Iris lane (single run)
+
+- **Hypothesis:** ArcGL workaround restores Voxy reverse-Z distant terrain and has negligible overhead.
+- **Settings:** isolated lab, 1280x720 hidden, renderDistance 8, simulation 8, Iris shaders off (`NormalRenderPipeline`, `isZero2One=true, isReverseZ=true`), Vsync off, cap 260, Dynamic FPS disabled, same camera (-2.4,110,244.9,yaw 180,pitch 15).
+- **Data (single run each, NOT conclusive):** native (no ArcGL) avg 131.93 FPS / GPU 6.48 ms / frame p99 11.48 ms, 661 frames; ArcGL workaround auto avg 127.38 FPS / GPU 6.74 ms / frame p99 11.61 ms, 639 frames. Captures visually equivalent (clouds/time animation differ); mean RGB ~100.9/120.7/170.2 both; non-black 0.9544 both.
+- **Observation:** standalone native probe confirms driver DSA bug on 8991, but installed Voxy 0.2.19-beta rendered equivalent captures natively in this lane; workaround adds ~3.4% avg FPS delta in this run (unpaired). Needs 5+ alternated runs before any overhead conclusion.
+- **Decision:** **INVESTIGATE** with alternated runs; no performance claim from single run. Raw: `reports/local/steps/headless_*.json`.
