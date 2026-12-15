@@ -58,7 +58,15 @@ flowchart LR
   incompatible Minecraft version fails loudly at mixin apply time rather than
   silently disabling telemetry). `FrameTelemetry.onFrameBegin/onFrameEnd`
   record frame periods, render-thread duration, start/collect GPU timer queries
-  and feed `BenchmarkManager`.
+  with originating frame/benchmark/scenario/phase/context attribution and feed
+  `BenchmarkManager`. Optional per-pass profiling (`-Darcgl.passes.mode=pass-timing`
+  or `pass-timing+counters`) adds version-gated Voxy 0.2.19-beta Mixins in the
+  separate client config `arcgl_voxy_passes.mixins.json` that issue asynchronous
+  `GL_TIMESTAMP` markers (`PassTelemetry`) on sampled frames; see
+  [pass-telemetry.md](pass-telemetry.md). `GET /passes` is served off the render
+  thread, and `GET /jobs/{id}/passes` returns the per-job summary attached as
+  `result.passes`; raw JSONL/CSV is written once by the finalization worker
+  under `<gameDir>/arcgl-passes/` (never per frame).
 - **HTTP workers:** one virtual thread per connection
   (`Executors.newVirtualThreadPerTaskExecutor`), 5 s socket timeout, one
   request per connection. Read-only endpoints (`/status`, `/hardware`,
@@ -121,6 +129,13 @@ flowchart LR
 | `LICENSE` | MIT (mod code only; Voxy is not part of this project). |
 | `src/main/resources/fabric.mod.json` | Client-only mod metadata: id `arcgl-diagnostics`, entrypoint `dev.arcgl.diagnostics.ArcGlDiagnostics`, client mixin config `arcgl_diagnostics.mixins.json`, depends `fabricloader >=0.19.5`, `minecraft ~26.2`, `java >=25`, `fabric-api *`. |
 | `src/main/resources/arcgl_diagnostics.mixins.json` | Client mixin list: `MinecraftFrameMixin`, `MinecraftWindowMixin`, `WindowHeadlessMixin`; `compatibilityLevel: JAVA_25`, `defaultRequire: 1`. |
+| `src/main/resources/arcgl_voxy_passes.mixins.json` | Separate optional client mixin config (`required: false`) for Voxy pass hooks with plugin `VoxyPassMixinPlugin`; strict version/descriptor gating, fail-closed skip when Voxy is absent/other/missing methods. |
+| `.../PassCatalog.java` | Pure static catalog of 17 Voxy pass definitions, Mixin hook target descriptors, lanes/categories and explicit coverage gaps. |
+| `.../PassTelemetry.java` | Render-thread `GL_TIMESTAMP` pass marker recording, bounded 512-query per-context pool, 16-capture FIFO, 48 markers/frame cap, context/shutdown cleanup, live ring and `/passes` status. |
+| `.../FrameTag.java` | Originating frame attribution tag (benchmark/scenario/phase/phase id). |
+| `.../PassBuffer.java`, `PassCountersBuffer.java`, `VoxyCounters.java` | Bounded pass row/counter buffers and CPU-side Voxy counter snapshots (counters mode, no GPU readback). |
+| `.../VoxyHookGate.java`, `PassSummarizer.java`, `PassRawExport.java` | Runtime hook-applied verification, inclusive/exclusive/residual summary computation, end-of-run JSONL/CSV export (relative artifact names only). |
+| `.../mixin/VoxyPassMixinPlugin.java`, `.../mixin/*PassMixin.java` | Version-gated Voxy 0.2.19-beta hook Mixins (11 classes, 16 methods) covering viewport/bounds/depth, pipeline, opaque/translucent/temporal terrain, Hi-Z, node update/cleaner, traversal, draw-call generation, post and finish blit. |
 | `src/main/java/dev/arcgl/diagnostics/ArcGlDiagnostics.java` | `ClientModInitializer`: creates `DiagnosticsRuntime`, starts it, registers `END_CLIENT_TICK` (debug-message polling) and `CLIENT_STOPPING` (shutdown). |
 | `.../DiagnosticsRuntime.java` | Session identity/token/port, session file write/delete, HTTP server ownership, telemetry assembly (`/status`, `/hardware`, `/metrics`, `/rendering`, `/errors`), response envelope decoration, client-thread dispatch. |
 | `.../DiagnosticsHttpServer.java` | Loopback socket server, bounded request parser, bearer-token check, routing, status/error mapping, JSON serialization. |
@@ -137,10 +152,14 @@ flowchart LR
 | `.../mixin/WindowHeadlessMixin.java` | In headless mode modifies `Window.createGlfwWindow` width/height/monitor arguments (`@ModifyVariable`), sets hidden/unfocused GLFW hints, logs `ArcGL headless: forcing hidden window ...`, and suppresses `glfwSetWindowMonitor`. |
 | `.../mixin/MinecraftWindowMixin.java` | In headless mode suppresses `GLFW.glfwShowWindow` in `Minecraft.<init>`. |
 
-Tools and docs: `tools/arcgl_diag.py` (CLI), `docs/http-api.md` (contract),
+Tools and docs: `tools/arcgl_diag.py` (CLI), `tools/analyze_passes.py`
+(stdlib raw pass analyzer, schema `arcgl.pass.analysis.v1`), `docs/http-api.md`
+(contract), `docs/pass-telemetry.md` (pass modes/hooks/gaps/overhead plan),
 this file. Local test helpers under git-ignored `reports/local/`:
 `mock_diag_server.py` (loopback contract mock) and `test_arcgl_diag.py`
-(end-to-end CLI tests; no processes left running).
+(end-to-end CLI tests; no processes left running). Synthetic pass tests:
+`tests/test_analyze_passes.py`; pure-JVM pass self-test:
+`tests/java/dev/arcgl/diagnostics/PassSelfTest.java` (compiled separately, not part of the mod JAR).
 
 ## 3. Build (Gradle 9.8.2 / Java 25)
 
@@ -203,7 +222,9 @@ Java arguments, or the isolated `instance.cfg`):
 | `-Darcgl.diag.enabled=false` | `true` | Disables the diagnostics runtime entirely (no listener, no session file). |
 | `-Darcgl.diag.port=<n>` | `8765` | Requested loopback port. `0` selects an ephemeral port. Invalid or out-of-range values fall back to `8765`; if the port is busy the server binds an ephemeral port and logs a warning. The actual port is always written to the session file. |
 | `-Darcgl.diag.token=<token>` | generated | Custom bearer token, used only if at least 16 characters; otherwise a random 64-hex-char token is generated. Prefer leaving it unset: command-line properties are visible in process listings and launcher logs. |
-| `-Darcgl.diag.disableGpuQueries=true` | `false` | Disables `GL_TIME_ELAPSED` timer queries; metrics report `gpu_time_ms.available=false` with reason `disabled by arcgl.diag.disableGpuQueries`. |
+| `-Darcgl.diag.disableGpuQueries=true` | `false` | Disables `GL_TIME_ELAPSED` timer queries (and pass GPU timestamp queries); metrics report `gpu_time_ms.available=false` with reason `disabled by arcgl.diag.disableGpuQueries`; job `passes` summary reports `available=false` with the same reason. |
+| `-Darcgl.passes.mode=off\|frame-only\|pass-timing\|pass-timing+counters` | `frame-only` | Profiling mode. `frame-only` is existing behavior; `pass-timing` enables Voxy pass `GL_TIMESTAMP` hooks sampled every Nth frame; `pass-timing+counters` adds CPU-side Voxy queue/geometry counter snapshots; `off` disables GPU timer queries and pass hooks. See [pass-telemetry.md](pass-telemetry.md). |
+| `-Darcgl.passes.sample_every=<1..1000>` | `4` | Sample pass profiling on frames where `frame_id % N == 0` (whole-frame GPU timing still runs every frame it can). Invalid values fall back to 4 and are reported in `/passes`. |
 | `-Darcgl.headless=true` | `false` | Hidden-window mode for routine automation: creates a fixed-size hidden, unfocused GLFW window (monitor 0), suppresses `glfwShowWindow` and `glfwSetWindowMonitor`. Rendering still uses the real hardware-accelerated context. Logged as `ArcGL headless: ...`. |
 | `-Darcgl.headless.width=<n>`, `-Darcgl.headless.height=<n>` | `1280`, `720` | Hidden-window framebuffer size in headless mode, clamped to 320..7680 (invalid values become 1280). Use the same size across compared runs. |
 
@@ -299,7 +320,25 @@ deleting it.
   presentation/loop wait — VSync or frame cap — is included) and render-thread
   CPU durations (HEAD→RETURN of `renderFrame`). `/metrics.frame_stats` and
   `/status` summarize the ring; benchmark jobs summarize an isolated copy of
-  measured frames.
+  measured frames. Every sampled frame carries an attribution tag (`frame_id`,
+  `benchmark_id`, `scenario_id`, unique `phase_id` for warmup vs measure,
+  `context_id` from GLFW's current context handle); resolved whole-frame GPU
+  samples are accepted into a job only when their originating ids match that
+  job's measuring phase, and are paired by originating frame sample index
+  (`gpuByFrame`) with frame period/CPU data.
+- **Per-pass profiling (optional):** see [pass-telemetry.md](pass-telemetry.md).
+  When enabled, `PassTelemetry` brackets 17 Voxy 0.2.19-beta pass boundaries
+  with asynchronous `GL_TIMESTAMP` query pairs (`glQueryCounter`), using a
+  bounded per-context pool and FIFO, never nesting `GL_TIME_ELAPSED` queries
+  and never touching Voxy/Iris query objects. Live status/recent summary is
+  `GET /passes`; per-job summary is `result.passes` and `GET /jobs/{id}/passes`;
+  raw `arcgl.pass.meta.v1` / `arcgl.pass.sample.v1` / `arcgl.pass.counters.v1`
+  JSONL and CSV are written once at job finalization under
+  `<gameDir>/arcgl-passes/`. Explicit gaps (Voxy GPU statistics/indirect
+  counts, worker-thread geometry ingest, Iris deferred translucency, outside
+  frame hook, one-off compile/alloc) are listed in `/passes.gaps`, the job
+  summary `coverage`, and `docs/pass-telemetry.md`; unobserved passes have
+  `null` stats, never fabricated zero.
 - **FPS definitions** (`StatsUtil`, mirrored in `/metrics.definitions`):
   - `avg_fps = 1e9 / mean(period_ns)` = `N / sum(intervals)`.
   - `median_fps = 1e9 / p50(period_ns)`.
@@ -339,14 +378,32 @@ deleting it.
   `glGetQueryObjectui64(query, GL_QUERY_RESULT)` once available. **No
   `glFinish`, no blocking `glGetQueryObject` wait** and no synchronous GPU
   readback is performed. If the next slot's previous query is still pending,
-  that frame's query is skipped instead of stalling.
-- Collected samples with `0 < ns ≤ 60 s` are stored (ring of 4096 for
-  `/metrics`) and forwarded to `BenchmarkManager` only while a job is
-  `measuring` (cap 32,768 samples).
+  that frame's query is skipped instead of stalling (`dropped_busy_slot`).
+- Each query slot stores its originating `frame_id`, `benchmark_id`,
+  `scenario_id`, `phase_id`/`phase` and `context_id`; a frame crossing the
+  warmup boundary has its slot metadata refined to the measure phase before
+  the query can resolve. Collected samples with `0 < ns ≤ 60 s` update the
+  global ring (4096 for `/metrics`) and are routed to `BenchmarkManager` by
+  originating ids only (cap 32,768 accepted samples per job) — warmup, live,
+  previous-run, finalized-job and other-scenario results are rejected by id
+  and never attributed to whichever run is measuring at completion time.
+  Accepted samples are stored at their originating job `sampleIndex`
+  (`gpuByFrame`) for frame-period/CPU/GPU pairing in raw pass export and
+  residuals.
 - Because collection happens at later frame begins, GPU samples lag the frame
-  that produced them; in-flight queries at benchmark end are not waited for,
-  so `gpu_time_ms.samples` may be smaller than `frames`. Under a deep GPU
-  backlog, fewer samples are recorded.
+  that produced them; in-flight queries at benchmark end are harvested
+  non-blockingly and any still pending are counted in
+  `gpu_time_ms.pending_at_end` (never waited for), so `gpu_time_ms.samples` may
+  be smaller than `frames`. Under a deep GPU backlog, fewer samples are
+  recorded. On GL context change/loss pending whole-frame queries are dropped
+  (`dropped_context_change`) and a fresh pool is created for the new context;
+  on client stopping, query objects are deleted only when the original context
+  is still current. `/metrics.gpu_timer_queries.query_stats` and job
+  `passes.query_stats.whole_frame_gpu` expose submitted/completed/dropped/
+  invalid/ignored counters.
+- Optional per-pass profiling uses separate `GL_TIMESTAMP` query objects
+  (`glQueryCounter`), never nested `GL_TIME_ELAPSED` queries; see
+  [pass-telemetry.md](pass-telemetry.md).
 - Any setup/query failure (`glGenQueries`, `glBeginQuery`, `glEndQuery`,
   availability/result read) disables GPU timers for the session with a
   `reason` (`gpu_timer_available: false`, `gpu_time_ms.available: false`,
@@ -436,7 +493,7 @@ strings; treat them as untrusted data.
 | `unavailable.indirect_commands_active` | none | Active GPU-generated indirect command count. | `{value:null, reason:"GPU-generated command count readback is avoided in live metrics; GPU readback only in debug pass"}`. |
 | `unavailable.terrain_generation_queues` | none | Voxy terrain generation queue depths. | `{value:null, reason:"not exposed via public Voxy API; debug lines may contain partial queue information"}`. |
 | `unavailable.geometry_upload_queues` | none | Voxy geometry upload queue depths. | `{value:null, reason:"not exposed via public Voxy API; debug lines may contain partial queue information"}`. |
-| `unavailable.lod_render_time_ms` | none | Per-pass Voxy GPU timing. | `{value:null, reason:"Voxy does not expose a stable per-pass GPU timing API; use frame GPU timer queries or native microbenchmarks"}`. |
+| `unavailable.lod_render_time_ms` | none (this endpoint) | Per-pass Voxy GPU timing. | `{value:null, reason:"Voxy does not expose a stable per-pass GPU timing API; use frame GPU timer queries, optional pass-telemetry mode (docs/pass-telemetry.md), or native microbenchmarks"}`. |
 | `unavailable.gpu_synchronization_ms` | none | GPU synchronization wait inside Voxy. | `{value:null, reason:"not exposed via public Voxy API"}`. |
 
 Writes to Voxy are limited to `VoxyInspector.setLodDistance(int)` (called by
@@ -568,22 +625,37 @@ readbacks.
   with PresentMon/ETW outside the mod. Historical lab `options.txt` showed
   `enableVsync:false`, `maxFps:260`, `pauseOnLostFocus:true`,
   `fullscreen:true`; confirm `/rendering.options` at run time and record it.
-- **GPU timer limits:** pool of 4 queries, non-blocking collection only,
-  samples may lag/drop under backlog, no per-pass Voxy timings, and timer
-  availability depends on driver/GL 3.3 support (`available:false` plus
-  `reason` otherwise). Timer queries are never a reason to call `glFinish`.
+- **GPU timer limits:** whole-frame pool of 4 queries with non-blocking
+  collection and originating-id attribution; samples may lag/drop under
+  backlog; timer availability depends on driver/GL 3.3 support
+  (`available:false` plus `reason` otherwise). Optional pass profiling uses
+  17 version-gated Voxy hooks, a 512-query per-context timestamp pool, up to
+  16 in-flight sampled frames and 48 markers/frame; default mode `frame-only`
+  leaves it off and disabled modes only run static boolean checks. Timer
+  queries are never a reason to call `glFinish`. Per-pass coverage gaps and
+  overhead labeling (not yet measured on B580 in this build) are detailed in
+  [pass-telemetry.md](pass-telemetry.md).
 - **Not exposed / not instrumented yet:** chunk rebuild counts
-  (`/metrics.chunk_rebuilds` null+reason), Voxy visible/culled section counts,
-  active indirect command counts, generation/upload queue depths, per-pass LOD
-  render time and GPU synchronization time, dedicated VRAM usage (only Voxy
-  capability totals if Voxy exposes them) and FPS-independent presentation
-  data. Framebuffer access exists only through the debug-only main
-  render-target `/framebuffer/capture`; direct back-buffer/depth-texture
-  readbacks and `/voxy/depth` data are disabled for driver safety.
+  (`/metrics.chunk_rebuilds` null+reason), Voxy visible/culled section counts
+  and active indirect command counts (Voxy GPU statistics download path is
+  never enabled), Voxy worker-thread geometry ingest/meshing CPU time,
+  deferred Iris translucency (conditional pass coverage gap), dedicated VRAM
+  usage (only Voxy capability totals if Voxy exposes them) and FPS-independent
+  presentation data. In `pass-timing+counters` mode CPU-observable Voxy
+  queue/geometry counters are snapshotted, but missing values remain `null`.
+  Framebuffer access exists only through the debug-only main render-target
+  `/framebuffer/capture`; direct back-buffer/depth-texture readbacks and
+  `/voxy/depth` data are disabled for driver safety.
 - **In-memory telemetry only:** rings and jobs are bounded and reset on
   restart (32 jobs; 262,144 frame samples / 32,768 GPU samples per job; the
-  oldest non-active job is evicted). Long-running raw capture and 5-run
-  aggregation are orchestration responsibilities (`tools/run_benchmark.py`).
+  oldest non-active job is evicted). Pass profiling bounds live ring to 8192
+  rows, job pass rows to 16384, counter snapshots to 4096 rows and query state
+  to 512 objects / 16 captures; raw pass buffers are released after
+  finalization and only the compact summary is retained per job. Raw JSONL/CSV
+  is written once at finalization under `<gameDir>/arcgl-passes/` with
+  relative artifact names only (no tokens, no absolute paths in API JSON).
+  Long-running raw capture and 5-run aggregation are orchestration
+  responsibilities (`tools/run_benchmark.py`).
 - **Reflection fragility:** `snapPose` snaps previous-tick interpolation
   fields (`yRotO`, `xRotO`, `xo`, `yo`, `zo`) best-effort; if a future
   Minecraft version renames them, minecraft motion may interpolate/smear

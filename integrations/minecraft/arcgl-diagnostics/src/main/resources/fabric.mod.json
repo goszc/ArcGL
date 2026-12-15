@@ -21,6 +21,10 @@
     {
       "config": "arcgl_diagnostics.mixins.json",
       "environment": "client"
+    },
+    {
+      "config": "arcgl_voxy_passes.mixins.json",
+      "environment": "client"
     }
   ],
   "depends": {
