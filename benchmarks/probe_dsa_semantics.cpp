@@ -2611,13 +2611,15 @@ int main(int argc, char** argv) {
 
     Context ctx;
     if (!createContext(ctx, requestedMajor, requestedMinor)) {
-        return 1;
+        std::fprintf(stderr, "SKIP: hardware OpenGL context unavailable\n");
+        destroyContext(ctx);
+        return 77;
     }
     Api api;
     if (!loadApi(api, ctx.glModule)) {
-        std::fprintf(stderr, "Required GL 4.5/DSA entry points missing\n");
+        std::fprintf(stderr, "SKIP: required GL 4.5/DSA entry points missing\n");
         destroyContext(ctx);
-        return 2;
+        return 77;
     }
 
     Probe p{api};
