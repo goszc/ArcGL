@@ -3,7 +3,7 @@
 **Date:** 2026-12-15 (UTC)  
 **Platform:** Windows 11 Pro build 26300, AMD Ryzen 7 5700X (8C/16T, no integrated GPU), 16 GB DDR4-3200, Intel Arc B580 12 GB, Intel driver **32.0.101.8991** (official ICD `igxe2hpgicd64.dll`), Microsoft OpenJDK 25.0.5.1.  
 **Target:** Minecraft 26.2, Fabric Loader 0.19.5, Fabric API 0.161.0+26.2, LWJGL 3.4.1, Sodium 0.9.1, Iris 1.11.2 (shaders off in the measured lanes), Voxy 0.2.19-beta.  
-**Repository:** https://github.com/goszc/ArcGL (private). Raw evidence stays local under `reports/local/`; this report and the companion JSON contain sanitized summaries only.
+**Repository:** https://github.com/goszc/ArcGL (public; visibility verified 2026-12-15; committed content and history are treated as public). Raw evidence stays local under `reports/local/`; this report and the companion JSON contain sanitized summaries only.
 
 > This report compares **measured local data** with the **public iGPU/B580 report** (IGCIT #1350 / Voxy #333). It does not claim a universal performance result, does not claim a Voxy #656 visual fix on 0.2.19-beta, and does not treat the other report as a controlled measurement on this machine.
 

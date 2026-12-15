@@ -11,9 +11,12 @@
   or security setting is touched.
 - **Credentials:** ArcGL never reads `accounts.json`, tokens, browser profiles
   or personal files. Offline launches use Prism's `--offline <name>` flag.
-- **Published artifacts:** GitHub pushes contain only authored source, docs,
-  sanitized JSON and sanitized summaries. `reports/local/`, `prism-data/`,
-  saves, raw logs, JARs and proprietary binaries are git-ignored.
+- **Public repository:** ArcGL is public (visibility verified public on
+  2026-12-15); all committed content and history are treated as public.
+  Committed artifacts contain only authored source, docs, sanitized JSON and
+  sanitized summaries. `reports/local/`, `prism-data/`, saves, raw logs, JARs
+  and proprietary binaries are git-ignored. Never commit tokens, personal
+  paths, usernames or machine names; see `reports/public-exposure-audit.md`.
 
 ## Threat considerations
 

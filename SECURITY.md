@@ -10,6 +10,16 @@ Report security issues privately through GitHub Security Advisories on the
 repository. Do not attach tokens, account files, personal paths, private logs,
 saves or proprietary binaries. Use sanitized reproductions.
 
+## Public repository
+
+The ArcGL repository is public (visibility verified public on 2026-12-15).
+Treat every commit, branch, issue and pull request as public. Never commit
+credentials, tokens, account or session files, personal paths, usernames,
+machine names, raw logs or proprietary binaries; publish only sanitized
+inventory, summaries and evidence. Raw data stays in git-ignored
+`reports/local/`. See `reports/public-exposure-audit.md` for the sanitized
+content audit and known historical exposure.
+
 ## Trust boundaries
 
 - The loader resolves the genuine `opengl32.dll` from the Windows System32

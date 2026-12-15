@@ -144,5 +144,9 @@ versions. See [docs/benchmarking.md](docs/benchmarking.md) and
 
 ## Contributing and security
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Do not
-attach account files, raw logs, saves or proprietary binaries to issues or PRs.
+The repository is public (visibility verified public on 2026-12-15); treat all
+committed content, history and discussions as public. See
+[CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Do not attach
+account files, raw logs, saves or proprietary binaries to issues or PRs, and
+never commit tokens, personal paths, usernames or machine names. The sanitized
+content audit is in [reports/public-exposure-audit.md](reports/public-exposure-audit.md).

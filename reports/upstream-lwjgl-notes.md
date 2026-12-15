@@ -21,7 +21,7 @@ been posted upstream; any future public contact requires owner approval.
 - Minecraft 26.2 on the ArcGL lab instance reports backend
   `LWJGL version 3.4.1-snapshot` and uses LWJGL 3.4.1.
 - Launching `ArcGL Lab` with
-  `-Dorg.lwjgl.opengl.libname=C:\Projetos\ArcGL\build\diag\arcgl_gl.dll`
+  `-Dorg.lwjgl.opengl.libname=<workspace>\build\diag\arcgl_gl.dll`
   loads the ArcGL provider DLL. Local logs (`build/diag/arcgl.log`) show the
   provider loaded, hardware `Intel(R) Arc(TM) B580 Graphics`,
   GL `3.3.0 - Build 32.0.101.8991`, `driver="32.0.101.8991"` and
