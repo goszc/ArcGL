@@ -24,6 +24,7 @@
 #endif
 
 #include "hardware/hardware.h"
+#include "interception/context_dispatch.h"
 #include "interception/dispatch.h"
 #include "loader/system_opengl.h"
 #include "profiling/profiler.h"
@@ -44,7 +45,7 @@ namespace {
 PROC resolveWgl(const char* name) {
     SystemOpenGL& system = systemOpenGL();
     if (!system.ensureLoaded()) return nullptr;
-    PROC proc = system.getExport(name);
+    PROC proc = system.getExportCached(name);
     return isInvalidProc(proc) ? nullptr : proc;
 }
 
@@ -89,27 +90,15 @@ ARCGL_WGL_API PROC WINAPI ARCGL_WGL_FN(wglGetDefaultProcAddress)(LPCSTR name) {
 }
 
 ARCGL_WGL_API HGLRC WINAPI ARCGL_WGL_FN(wglCreateContext)(HDC hdc) {
-    using Fn = decltype(&wglCreateContext);
-    auto fn = arcgl::resolveTyped<Fn>("wglCreateContext");
-    const HGLRC result = fn ? fn(hdc) : nullptr;
-    if (result != nullptr) arcgl::profiler().increment(arcgl::Counter::ContextCreate, 1);
-    return result;
+    return arcgl::proxyWglCreateContext(hdc);
 }
 
 ARCGL_WGL_API BOOL WINAPI ARCGL_WGL_FN(wglDeleteContext)(HGLRC hglrc) {
-    using Fn = decltype(&wglDeleteContext);
-    auto fn = arcgl::resolveTyped<Fn>("wglDeleteContext");
-    const BOOL result = fn ? fn(hglrc) : FALSE;
-    if (result) arcgl::profiler().increment(arcgl::Counter::ContextDelete, 1);
-    return result;
+    return arcgl::proxyWglDeleteContext(hglrc);
 }
 
 ARCGL_WGL_API BOOL WINAPI ARCGL_WGL_FN(wglMakeCurrent)(HDC hdc, HGLRC hglrc) {
-    using Fn = decltype(&wglMakeCurrent);
-    auto fn = arcgl::resolveTyped<Fn>("wglMakeCurrent");
-    const BOOL result = fn ? fn(hdc, hglrc) : FALSE;
-    if (result) arcgl::profiler().increment(arcgl::Counter::ContextMakeCurrent, 1);
-    return result;
+    return arcgl::proxyWglMakeCurrent(hdc, hglrc);
 }
 
 ARCGL_WGL_API HGLRC WINAPI ARCGL_WGL_FN(wglGetCurrentContext)(VOID) {
@@ -182,7 +171,12 @@ ARCGL_WGL_API DWORD WINAPI ARCGL_WGL_FN(wglSwapMultipleBuffers)(UINT count, cons
 ARCGL_WGL_API HGLRC WINAPI ARCGL_WGL_FN(wglCreateLayerContext)(HDC hdc, int layer_plane) {
     using Fn = decltype(&wglCreateLayerContext);
     auto fn = arcgl::resolveTyped<Fn>("wglCreateLayerContext");
-    return fn ? fn(hdc, layer_plane) : nullptr;
+    const HGLRC result = fn ? fn(hdc, layer_plane) : nullptr;
+    if (result != nullptr) {
+        arcgl::profiler().increment(arcgl::Counter::ContextCreate, 1);
+        arcgl::contextDispatch().contextCreated(result);
+    }
+    return result;
 }
 
 ARCGL_WGL_API BOOL WINAPI ARCGL_WGL_FN(wglDescribeLayerPlane)(HDC hdc, int pixel_format, int layer_plane, UINT bytes,

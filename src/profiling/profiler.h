@@ -22,6 +22,7 @@ enum class Counter : size_t {
     ContextCreate,
     ContextDelete,
     ContextMakeCurrent,
+    ContextDispatchUnresolvedCalls,
     Count,
 };
 

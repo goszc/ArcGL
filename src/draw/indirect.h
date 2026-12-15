@@ -1,15 +1,11 @@
 #pragma once
 
-#include <atomic>
-
 #include "core/gl_types.h"
 
 namespace arcgl {
 
-void registerRealMultiDrawCountArb(void* proc);
-void registerRealMultiDrawCountCore(void* proc);
-bool registerRealMultiDrawIndirect(void* proc);
-
+// Genuine indirect-count entry points are resolved per current context by
+// ContextDispatchManager; ARB and core aliases remain distinct table entries.
 void APIENTRY wrappedMultiDrawElementsIndirectCountArb(GLenum mode, GLenum type, const void* indirect,
                                                        GLintptr drawcount, GLsizei maxdrawcount,
                                                        GLsizei stride);

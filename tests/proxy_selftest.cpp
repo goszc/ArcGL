@@ -55,6 +55,7 @@ struct Api {
     PfnGetString getString = nullptr;
     PfnGetIntegerv getIntegerv = nullptr;
     PfnIsFramebuffer isFramebuffer = nullptr;
+    GLboolean (APIENTRY* isTexture)(GLuint) = nullptr;
     PfnBindFramebuffer bindFramebuffer = nullptr;
     PfnClearBufferfv clearBufferfv = nullptr;
     void (APIENTRY* createTextures)(GLenum, GLsizei, GLuint*) = nullptr;
@@ -83,6 +84,112 @@ struct Context {
     HMODULE system_opengl = nullptr;
     PROC (WINAPI* system_get_proc)(LPCSTR) = nullptr;
 };
+
+struct ProxyApi {
+    HMODULE module = nullptr;
+    PROC (WINAPI* get_proc)(LPCSTR) = nullptr;
+    PROC (WINAPI* get_default_proc)(LPCSTR) = nullptr;
+    HGLRC (WINAPI* create_context)(HDC) = nullptr;
+    BOOL (WINAPI* delete_context)(HGLRC) = nullptr;
+    BOOL (WINAPI* make_current)(HDC, HGLRC) = nullptr;
+    BOOL (WINAPI* flush_stats)() = nullptr;
+};
+
+struct WindowDc {
+    HWND window = nullptr;
+    HDC dc = nullptr;
+};
+
+const int kCore33Attribs[] = {
+    0x2091, 3,        // WGL_CONTEXT_MAJOR_VERSION_ARB
+    0x2092, 3,        // WGL_CONTEXT_MINOR_VERSION_ARB
+    0x9126, 0x00001,  // WGL_CONTEXT_PROFILE_MASK_ARB, CORE_PROFILE_BIT
+    0
+};
+
+LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
+
+bool prepareWindow(HWND& window, HDC& dc, std::string& skip_reason) {
+    WNDCLASSW wc{};
+    wc.style = CS_OWNDC;
+    wc.lpfnWndProc = windowProc;
+    wc.hInstance = GetModuleHandleW(nullptr);
+    wc.lpszClassName = L"ArcGLProxySelfTestWindow";
+    RegisterClassW(&wc);
+    window = CreateWindowExW(0, wc.lpszClassName, L"ArcGL proxy self-test", WS_POPUP, 0, 0,
+                             96, 96, nullptr, nullptr, wc.hInstance, nullptr);
+    if (!window) {
+        skip_reason = "CreateWindowExW failed";
+        return false;
+    }
+    dc = GetDC(window);
+    if (!dc) {
+        skip_reason = "GetDC failed";
+        return false;
+    }
+    PIXELFORMATDESCRIPTOR pfd{};
+    pfd.nSize = sizeof(pfd);
+    pfd.nVersion = 1;
+    pfd.dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
+    pfd.iPixelType = PFD_TYPE_RGBA;
+    pfd.cColorBits = 32;
+    pfd.cDepthBits = 24;
+    pfd.iLayerType = PFD_MAIN_PLANE;
+    const int format = ChoosePixelFormat(dc, &pfd);
+    if (format == 0 || !SetPixelFormat(dc, format, &pfd)) {
+        skip_reason = "SetPixelFormat failed";
+        return false;
+    }
+    return true;
+}
+
+void destroyWindowDc(HWND& window, HDC& dc) {
+    if (dc && window) {
+        ReleaseDC(window, dc);
+        dc = nullptr;
+    }
+    if (window) {
+        DestroyWindow(window);
+        window = nullptr;
+    }
+}
+
+bool prepareWindowDc(WindowDc& target, std::string& reason) {
+    return prepareWindow(target.window, target.dc, reason);
+}
+
+void destroyWindowDc(WindowDc& target) {
+    destroyWindowDc(target.window, target.dc);
+}
+
+bool loadProxyApi(const std::wstring& path, ProxyApi& api, std::string& error) {
+    api.module = LoadLibraryW(path.c_str());
+    if (!api.module) {
+        error = "LoadLibraryW proxy failed, error=" + std::to_string(GetLastError());
+        return false;
+    }
+    api.get_proc = reinterpret_cast<PROC(WINAPI*)(LPCSTR)>(GetProcAddress(api.module, "wglGetProcAddress"));
+    api.get_default_proc =
+        reinterpret_cast<PROC(WINAPI*)(LPCSTR)>(GetProcAddress(api.module, "wglGetDefaultProcAddress"));
+    api.create_context = reinterpret_cast<HGLRC(WINAPI*)(HDC)>(GetProcAddress(api.module, "wglCreateContext"));
+    api.delete_context = reinterpret_cast<BOOL(WINAPI*)(HGLRC)>(GetProcAddress(api.module, "wglDeleteContext"));
+    api.make_current = reinterpret_cast<BOOL(WINAPI*)(HDC, HGLRC)>(GetProcAddress(api.module, "wglMakeCurrent"));
+    api.flush_stats = reinterpret_cast<BOOL(WINAPI*)()>(GetProcAddress(api.module, "ArcGL_FlushStats"));
+    if (!api.get_proc || !api.get_default_proc || !api.create_context || !api.delete_context ||
+        !api.make_current) {
+        error = "proxy WGL exports missing";
+        return false;
+    }
+    return true;
+}
+
+bool createModernContextViaProxy(const ProxyApi& proxy, HDC dc, HGLRC share, HGLRC& out) {
+    PROC p = proxy.get_proc("wglCreateContextAttribsARB");
+    if (!p) return false;
+    auto create_attribs = reinterpret_cast<HGLRC(WINAPI*)(HDC, HGLRC, const int*)>(p);
+    out = create_attribs(dc, share, kCore33Attribs);
+    return out != nullptr;
+}
 
 std::wstring exeDirectory() {
     wchar_t buffer[MAX_PATH * 4]{};
@@ -122,30 +229,16 @@ PROC realProc(const Context& ctx, const char* name) {
 }
 
 bool createContext(Context& ctx, std::string& skip_reason) {
-    WNDCLASSW wc{};
-    wc.style = CS_OWNDC;
-    wc.lpfnWndProc = windowProc;
-    wc.hInstance = GetModuleHandleW(nullptr);
-    wc.lpszClassName = L"ArcGLProxySelfTestWindow";
-    RegisterClassW(&wc);
-    ctx.window = CreateWindowExW(0, wc.lpszClassName, L"ArcGL proxy self-test", WS_POPUP, 0, 0,
-                                 96, 96, nullptr, nullptr, wc.hInstance, nullptr);
-    if (!ctx.window) {
-        skip_reason = "CreateWindowExW failed";
+    if (!prepareWindow(ctx.window, ctx.dc, skip_reason)) return false;
+    ctx.system_opengl = GetModuleHandleW(L"opengl32.dll");
+    if (!ctx.system_opengl) {
+        skip_reason = "genuine system32 opengl32.dll module missing";
         return false;
     }
-    ctx.dc = GetDC(ctx.window);
-    PIXELFORMATDESCRIPTOR pfd{};
-    pfd.nSize = sizeof(pfd);
-    pfd.nVersion = 1;
-    pfd.dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
-    pfd.iPixelType = PFD_TYPE_RGBA;
-    pfd.cColorBits = 32;
-    pfd.cDepthBits = 24;
-    pfd.iLayerType = PFD_MAIN_PLANE;
-    const int format = ChoosePixelFormat(ctx.dc, &pfd);
-    if (format == 0 || !SetPixelFormat(ctx.dc, format, &pfd)) {
-        skip_reason = "SetPixelFormat failed";
+    ctx.system_get_proc = reinterpret_cast<PROC(WINAPI*)(LPCSTR)>(
+        GetProcAddress(ctx.system_opengl, "wglGetProcAddress"));
+    if (!ctx.system_get_proc) {
+        skip_reason = "system wglGetProcAddress missing";
         return false;
     }
     HGLRC legacy = wglCreateContext(ctx.dc);
@@ -153,28 +246,19 @@ bool createContext(Context& ctx, std::string& skip_reason) {
         skip_reason = "wglCreateContext failed";
         return false;
     }
-    ctx.system_opengl = GetModuleHandleW(L"opengl32.dll");
-    ctx.system_get_proc = reinterpret_cast<PROC(WINAPI*)(LPCSTR)>(
-        GetProcAddress(ctx.system_opengl, "wglGetProcAddress"));
-    if (!ctx.system_get_proc) {
-        skip_reason = "system wglGetProcAddress missing";
-        return false;
-    }
     auto create_attribs = reinterpret_cast<HGLRC(WINAPI*)(HDC, HGLRC, const int*)>(
         ctx.system_get_proc("wglCreateContextAttribsARB"));
     if (!create_attribs) {
         skip_reason = "wglCreateContextAttribsARB unavailable (no hardware GL 3.3)";
+        wglMakeCurrent(nullptr, nullptr);
+        wglDeleteContext(legacy);
         return false;
     }
-    const int attribs[] = {
-        0x2091, 3,        // WGL_CONTEXT_MAJOR_VERSION_ARB
-        0x2092, 3,        // WGL_CONTEXT_MINOR_VERSION_ARB
-        0x9126, 0x00001,  // WGL_CONTEXT_PROFILE_MASK_ARB, CORE_PROFILE_BIT
-        0
-    };
-    HGLRC core = create_attribs(ctx.dc, nullptr, attribs);
+    HGLRC core = create_attribs(ctx.dc, nullptr, kCore33Attribs);
     if (!core) {
         skip_reason = "GL 3.3 core context creation failed";
+        wglMakeCurrent(nullptr, nullptr);
+        wglDeleteContext(legacy);
         return false;
     }
     wglMakeCurrent(nullptr, nullptr);
@@ -194,14 +278,7 @@ void destroyContext(Context& ctx) {
         wglDeleteContext(ctx.rc);
         ctx.rc = nullptr;
     }
-    if (ctx.dc) {
-        ReleaseDC(ctx.window, ctx.dc);
-        ctx.dc = nullptr;
-    }
-    if (ctx.window) {
-        DestroyWindow(ctx.window);
-        ctx.window = nullptr;
-    }
+    destroyWindowDc(ctx.window, ctx.dc);
 }
 
 template <typename T>
@@ -289,6 +366,7 @@ bool loadApi(const Context& ctx, Api& api) {
     api.getString = loadProc<PfnGetString>(ctx, "glGetString");
     api.getIntegerv = loadProc<PfnGetIntegerv>(ctx, "glGetIntegerv");
     api.isFramebuffer = loadProc<PfnIsFramebuffer>(ctx, "glIsFramebuffer");
+    api.isTexture = loadProc<decltype(api.isTexture)>(ctx, "glIsTexture");
     api.bindFramebuffer = loadProc<PfnBindFramebuffer>(ctx, "glBindFramebuffer");
     api.clearBufferfv = loadProc<PfnClearBufferfv>(ctx, "glClearBufferfv");
     api.createTextures = loadProc<decltype(api.createTextures)>(ctx, "glCreateTextures");
@@ -309,12 +387,59 @@ bool loadApi(const Context& ctx, Api& api) {
     api.enable = loadProc<decltype(api.enable)>(ctx, "glEnable");
     api.disable = loadProc<decltype(api.disable)>(ctx, "glDisable");
     api.scissor = loadProc<decltype(api.scissor)>(ctx, "glScissor");
-    return api.getString && api.getIntegerv && api.isFramebuffer && api.bindFramebuffer &&
+    return api.getString && api.getIntegerv && api.isFramebuffer && api.isTexture && api.bindFramebuffer &&
            api.clearBufferfv && api.createTextures && api.textureStorage2D && api.textureParameteri &&
            api.createFramebuffers && api.deleteFramebuffers && api.deleteTextures &&
            api.namedFramebufferTexture && api.checkNamedFramebufferStatus && api.bindTexture &&
            api.finish && api.getError && api.depthMask && api.enable && api.disable && api.scissor &&
            (api.getTextureImage || api.getTexImage);
+}
+
+// Reloads the DSA function set for the currently active context (real system
+// wglGetProcAddress uses the calling thread's current context) and verifies a
+// wrapped named depth clear works and restores the draw binding.
+bool basicWrappedClearWorks(const Context& ctx, PROC wrapped_proc, int width, int height) {
+    if (wrapped_proc == nullptr) return false;
+    Api local;
+    if (!loadApi(ctx, local)) return false;
+    Target target;
+    if (!createDepthTarget(local, width, height, target)) return false;
+    local.bindFramebuffer(kGlDrawFramebuffer, target.fbo);
+    float prep = 0.25f;
+    local.clearBufferfv(kGlDepth, 0, &prep);
+    local.bindFramebuffer(kGlDrawFramebuffer, 0);
+    drainErrors(local);
+    float one = 1.0f;
+    reinterpret_cast<PfnClearNamedFramebufferfv>(wrapped_proc)(target.fbo, kGlDepth, 0, &one);
+    local.finish();
+    bool ok = local.getError() == kGlNoError;
+    GLint draw_binding = -1;
+    local.getIntegerv(kGlDrawFramebufferBinding, &draw_binding);
+    ok = ok && draw_binding == 0;
+    destroyTarget(local, target);
+    return ok;
+}
+
+struct WorkerJob {
+    const Context* ctx = nullptr;
+    const ProxyApi* proxy = nullptr;
+    HDC dc = nullptr;
+    HGLRC rc = nullptr;
+    bool ok = false;
+};
+
+DWORD WINAPI workerThreadMain(LPVOID parameter) {
+    WorkerJob* job = static_cast<WorkerJob*>(parameter);
+    bool ok = false;
+    if (job->proxy->make_current(job->dc, job->rc) && wglGetCurrentContext() == job->rc) {
+        PROC wrapped = job->proxy->get_proc("glClearNamedFramebufferfv");
+        if (wrapped != nullptr) {
+            ok = basicWrappedClearWorks(*job->ctx, wrapped, 32, 32);
+        }
+    }
+    job->proxy->make_current(nullptr, nullptr);
+    job->ok = ok;
+    return 0;
 }
 
 }  // namespace
@@ -339,26 +464,19 @@ int main(int argc, char** argv) {
         return kSkipReturnCode;
     }
 
-    HMODULE proxy = LoadLibraryW(proxy_path.c_str());
-    if (!proxy) {
-        std::fprintf(stderr, "FAIL: LoadLibraryW(%s) error=%lu\n", wideToUtf8(proxy_path).c_str(),
-                     GetLastError());
+    ProxyApi proxy;
+    std::string proxy_error;
+    if (!loadProxyApi(proxy_path, proxy, proxy_error)) {
+        std::fprintf(stderr, "FAIL: %s (%s)\n", proxy_error.c_str(), wideToUtf8(proxy_path).c_str());
         destroyContext(ctx);
         return 1;
     }
-    using ProxyGetProcFn = PROC(WINAPI*)(LPCSTR);
-    auto proxy_get_proc = reinterpret_cast<ProxyGetProcFn>(GetProcAddress(proxy, "wglGetProcAddress"));
-    if (!proxy_get_proc) {
-        std::fprintf(stderr, "FAIL: proxy wglGetProcAddress export missing\n");
-        FreeLibrary(proxy);
-        destroyContext(ctx);
-        return 1;
-    }
+    auto proxy_get_proc = proxy.get_proc;
 
     Api api;
     if (!loadApi(ctx, api)) {
         std::printf("SKIP: required GL 3.3+/DSA setup entry points missing\n");
-        FreeLibrary(proxy);
+        FreeLibrary(proxy.module);
         destroyContext(ctx);
         return kSkipReturnCode;
     }
@@ -372,21 +490,47 @@ int main(int argc, char** argv) {
         renderer.find("WARP") != std::string::npos || renderer.find("llvmpipe") != std::string::npos ||
         renderer.find("SwiftShader") != std::string::npos) {
         std::printf("SKIP: software renderer rejected\n");
-        FreeLibrary(proxy);
+        FreeLibrary(proxy.module);
         destroyContext(ctx);
         return kSkipReturnCode;
     }
+
+    // Lookup without a current context must return null and must not poison a
+    // later valid lookup once a context is current again.
+    check(wglMakeCurrent(nullptr, nullptr) != FALSE, "release context before no-current lookup");
+    PROC no_context_clear = proxy_get_proc("glClearNamedFramebufferfv");
+    check(no_context_clear == nullptr, "no-current wglGetProcAddress lookup returns null");
+    check(wglMakeCurrent(ctx.dc, ctx.rc) != FALSE, "restore context before valid lookup");
+    check(wglGetCurrentContext() == ctx.rc, "current context is primary modern context");
 
     PROC real_named_fv = realProc(ctx, "glClearNamedFramebufferfv");
     PROC proxy_named_fv = proxy_get_proc("glClearNamedFramebufferfv");
     PROC real_create_fbos = realProc(ctx, "glCreateFramebuffers");
     PROC proxy_create_fbos = proxy_get_proc("glCreateFramebuffers");
     check(real_named_fv != nullptr, "real glClearNamedFramebufferfv resolved");
+    check(proxy_named_fv != nullptr, "valid lookup after no-current returns pointer");
     check(proxy_create_fbos == real_create_fbos, "non-wrapped function resolves identically");
 
     if (safe_mode_test) {
         check(proxy_named_fv == real_named_fv, "safe mode returns genuine named-clear pointer");
-        FreeLibrary(proxy);
+        const char* lifecycle_names[] = {
+            "wglCreateContext",
+            "wglDeleteContext",
+            "wglMakeCurrent",
+            "wglCreateContextAttribsARB",
+            "wglMakeContextCurrentARB",
+            "wglMakeContextCurrentEXT",
+        };
+        for (const char* name : lifecycle_names) {
+            const PROC genuine = realProc(ctx, name);
+            if (genuine == nullptr) continue;
+            const PROC looked_up = proxy_get_proc(name);
+            check(looked_up == genuine, "safe mode returns genuine lifecycle/WGL pointer");
+        }
+        check(wglGetCurrentContext() == ctx.rc, "safe mode lookup never changes current context");
+        const PROC default_clear = proxy.get_default_proc("glClearNamedFramebufferfv");
+        check(default_clear == nullptr, "safe mode default proc does not expose wrapped clear");
+        FreeLibrary(proxy.module);
         destroyContext(ctx);
         if (g_failures != 0) {
             std::fprintf(stderr, "proxy safe-mode self-test: %d failure(s)\n", g_failures);
@@ -399,7 +543,7 @@ int main(int argc, char** argv) {
     check(proxy_named_fv != nullptr && proxy_named_fv != real_named_fv,
           "workaround wrapper installed instead of genuine pointer");
     if (proxy_named_fv == nullptr || proxy_named_fv == real_named_fv) {
-        FreeLibrary(proxy);
+        FreeLibrary(proxy.module);
         destroyContext(ctx);
         return 1;
     }
@@ -413,7 +557,7 @@ int main(int argc, char** argv) {
     Target b;
     if (!createDepthTarget(api, 128, 96, a) || !createDepthTarget(api, 64, 64, b)) {
         std::printf("SKIP: DSA immutable depth targets could not be created\n");
-        FreeLibrary(proxy);
+        FreeLibrary(proxy.module);
         destroyContext(ctx);
         return kSkipReturnCode;
     }
@@ -506,10 +650,274 @@ int main(int argc, char** argv) {
     destroyTarget(api, b);
     drainErrors(api);
 
-    auto flush_stats = reinterpret_cast<BOOL(WINAPI*)()>(GetProcAddress(proxy, "ArcGL_FlushStats"));
-    if (flush_stats) flush_stats();
+    // ------------------------------------------------------------------
+    // Context dispatch/lifecycle tests (P0-A)
+    // ------------------------------------------------------------------
+    PROC real_create_ctx = realProc(ctx, "wglCreateContext");
+    PROC real_delete_ctx = realProc(ctx, "wglDeleteContext");
+    PROC real_make_ctx = realProc(ctx, "wglMakeCurrent");
+    PROC real_attribs = realProc(ctx, "wglCreateContextAttribsARB");
+    PROC proxy_create_ctx = proxy_get_proc("wglCreateContext");
+    PROC proxy_delete_ctx = proxy_get_proc("wglDeleteContext");
+    PROC proxy_make_ctx = proxy_get_proc("wglMakeCurrent");
+    PROC proxy_attribs = proxy_get_proc("wglCreateContextAttribsARB");
+    check(real_create_ctx != nullptr && proxy_create_ctx != nullptr && proxy_create_ctx != real_create_ctx,
+          "wglCreateContext wrapper selected instead of genuine export");
+    check(real_delete_ctx != nullptr && proxy_delete_ctx != nullptr && proxy_delete_ctx != real_delete_ctx,
+          "wglDeleteContext wrapper selected instead of genuine export");
+    check(real_make_ctx != nullptr && proxy_make_ctx != nullptr && proxy_make_ctx != real_make_ctx,
+          "wglMakeCurrent wrapper selected instead of genuine export");
+    check(real_attribs != nullptr && proxy_attribs != nullptr && proxy_attribs != real_attribs,
+          "wglCreateContextAttribsARB wrapper selected instead of genuine pointer");
+    if (const PROC real_mca = realProc(ctx, "wglMakeContextCurrentARB")) {
+        const PROC proxy_mca = proxy_get_proc("wglMakeContextCurrentARB");
+        check(proxy_mca != nullptr && proxy_mca != real_mca,
+              "wglMakeContextCurrentARB wrapper selected when supported");
+    } else {
+        std::printf("SKIP: wglMakeContextCurrentARB not exposed by driver\n");
+    }
+    if (const PROC real_mce = realProc(ctx, "wglMakeContextCurrentEXT")) {
+        const PROC proxy_mce = proxy_get_proc("wglMakeContextCurrentEXT");
+        check(proxy_mce != nullptr && proxy_mce != real_mce,
+              "wglMakeContextCurrentEXT wrapper selected when supported");
+    }
+    const PROC default_create = proxy.get_default_proc("wglCreateContext");
+    check(default_create != nullptr && default_create != proxy_create_ctx,
+          "default proc returns genuine legacy export, never wrapper");
+    check(proxy.get_default_proc("glClearNamedFramebufferfv") == nullptr,
+          "default proc never returns wrapped extension pointer");
 
-    FreeLibrary(proxy);
+    check(proxy.make_current(nullptr, nullptr) != FALSE, "proxy wglMakeCurrent release succeeds");
+    check(proxy_get_proc("glClearNamedFramebufferfv") == nullptr,
+          "no-current lookup after observed release stays null");
+    if (proxy_make_ctx != nullptr) {
+        auto resolved_make = reinterpret_cast<PfnWglMakeCurrent>(proxy_make_ctx);
+        check(resolved_make(ctx.dc, ctx.rc) != FALSE,
+              "resolved wglMakeCurrent wrapper works without current context");
+        check(wglGetCurrentContext() == ctx.rc, "primary context current after wrapper restore");
+    } else {
+        check(proxy.make_current(ctx.dc, ctx.rc) != FALSE, "restore primary context");
+    }
+
+    WindowDc win2;
+    std::string window_error;
+    const bool win2_ok = prepareWindowDc(win2, window_error);
+    check(win2_ok, "secondary test window created");
+
+    if (win2_ok) {
+        // Legacy context via the resolved wglCreateContext wrapper.
+        HGLRC legacy = nullptr;
+        if (proxy_create_ctx != nullptr) {
+            legacy = reinterpret_cast<PfnWglCreateContext>(proxy_create_ctx)(win2.dc);
+        }
+        check(legacy != nullptr, "wrapped wglCreateContext creates legacy context");
+        if (legacy != nullptr) {
+            check(proxy.make_current(win2.dc, legacy) != FALSE, "switch to legacy context via proxy");
+            check(wglGetCurrentContext() == legacy, "current context is legacy context");
+            const PROC legacy_get_string = realProc(ctx, "glGetString");
+            check(legacy_get_string != nullptr, "glGetString resolves in legacy context");
+            if (legacy_get_string != nullptr) {
+                const GLubyte* legacy_version = reinterpret_cast<PfnGetString>(legacy_get_string)(kGlVersion);
+                check(legacy_version != nullptr && legacy_version[0] != '\0',
+                      "legacy context reports GL version");
+            }
+            check(proxy_get_proc("glGetString") == legacy_get_string,
+                  "legacy context non-wrapped lookup resolves genuine pointer");
+            check(wglGetCurrentContext() == legacy, "lookup did not change legacy current context");
+            check(proxy.make_current(ctx.dc, ctx.rc) != FALSE, "restore primary context from legacy");
+            check(wglGetCurrentContext() == ctx.rc, "primary current after legacy switch");
+            check(proxy_delete_ctx != nullptr &&
+                      reinterpret_cast<PfnWglDeleteContext>(proxy_delete_ctx)(legacy) != FALSE,
+                  "wrapped wglDeleteContext deletes legacy context");
+        }
+
+        // Second non-shared modern context: switching and share-group isolation.
+        HGLRC modern2 = nullptr;
+        const bool created_modern2 = createModernContextViaProxy(proxy, win2.dc, nullptr, modern2);
+        check(created_modern2 && modern2 != nullptr,
+              "wrapped wglCreateContextAttribsARB creates second modern context");
+        if (modern2 != nullptr) {
+            Target primary_target;
+            const bool primary_target_ok = createDepthTarget(api, 64, 64, primary_target);
+            check(primary_target_ok, "primary context depth target created");
+            GLuint primary_texture = 0;
+            api.createTextures(kTexture2D, 1, &primary_texture);
+            api.finish();
+            drainErrors(api);
+
+            check(proxy.make_current(win2.dc, modern2) != FALSE, "switch to second modern context");
+            check(wglGetCurrentContext() == modern2, "current context is second modern context");
+            Api api2;
+            const bool api2_ok = loadApi(ctx, api2);
+            check(api2_ok, "DSA entry points load on second modern context");
+            if (api2_ok) {
+                if (primary_target_ok) {
+                    check(api2.isFramebuffer(primary_target.fbo) == 0,
+                          "non-shared context does not see primary context FBO");
+                }
+                if (primary_texture != 0) {
+                    check(api2.isTexture(primary_texture) == 0,
+                          "non-shared context does not see primary context texture");
+                }
+                Target second_target;
+                {
+                    const bool second_target_ok = createDepthTarget(api2, 32, 32, second_target);
+                    check(second_target_ok, "depth target created on second context");
+                    if (second_target_ok) {
+                        drainErrors(api2);
+                        float clear_value = 1.0f;
+                        auto wrapped_second = reinterpret_cast<PfnClearNamedFramebufferfv>(
+                            proxy_get_proc("glClearNamedFramebufferfv"));
+                        if (wrapped_second != nullptr) {
+                            wrapped_second(second_target.fbo, kGlDepth, 0, &clear_value);
+                        }
+                        api2.finish();
+                        check(wrapped_second != nullptr &&
+                                  wrapped_second == reinterpret_cast<PfnClearNamedFramebufferfv>(proxy_named_fv),
+                              "wrapper pointer stable across contexts");
+                        check(api2.getError() == kGlNoError, "wrapped clear leaves no error on second context");
+                        GLint draw_binding = -1;
+                        api2.getIntegerv(kGlDrawFramebufferBinding, &draw_binding);
+                        check(draw_binding == 0, "draw binding restored on second context");
+                        destroyTarget(api2, second_target);
+                    }
+                }
+            }
+            check(proxy.make_current(ctx.dc, ctx.rc) != FALSE, "switch back to primary context");
+            check(wglGetCurrentContext() == ctx.rc, "primary context current after switch back");
+            if (primary_texture != 0) api.deleteTextures(1, &primary_texture);
+            if (primary_target_ok) destroyTarget(api, primary_target);
+            drainErrors(api);
+
+            check(proxy_delete_ctx != nullptr &&
+                      reinterpret_cast<PfnWglDeleteContext>(proxy_delete_ctx)(modern2) != FALSE,
+                  "second modern context deleted via proxy");
+        }
+
+        // Shared modern context (if the driver supports sharing).
+        HGLRC shared_ctx = nullptr;
+        if (createModernContextViaProxy(proxy, win2.dc, ctx.rc, shared_ctx)) {
+            GLuint shared_texture = 0;
+            api.createTextures(kTexture2D, 1, &shared_texture);
+            api.finish();
+            drainErrors(api);
+            check(proxy.make_current(win2.dc, shared_ctx) != FALSE, "switch to shared modern context");
+            Api shared_api;
+            const bool shared_api_ok = loadApi(ctx, shared_api);
+            check(shared_api_ok, "DSA entry points load on shared context");
+            if (shared_api_ok) {
+                check(shared_texture != 0 && shared_api.isTexture(shared_texture) != 0,
+                      "shared context sees primary context texture");
+                Target shared_target;
+                if (createDepthTarget(shared_api, 32, 32, shared_target)) {
+                    drainErrors(shared_api);
+                    float clear_value = 1.0f;
+                    auto wrapped_shared = reinterpret_cast<PfnClearNamedFramebufferfv>(
+                        proxy_get_proc("glClearNamedFramebufferfv"));
+                    if (wrapped_shared != nullptr) {
+                        wrapped_shared(shared_target.fbo, kGlDepth, 0, &clear_value);
+                    }
+                    shared_api.finish();
+                    check(wrapped_shared != nullptr && shared_api.getError() == kGlNoError,
+                          "wrapped clear works on shared context");
+                    destroyTarget(shared_api, shared_target);
+                }
+            }
+            check(proxy.make_current(ctx.dc, ctx.rc) != FALSE, "restore primary after shared context");
+            check(wglGetCurrentContext() == ctx.rc, "primary current after shared context");
+            if (shared_texture != 0) api.deleteTextures(1, &shared_texture);
+            drainErrors(api);
+            check(proxy_delete_ctx != nullptr &&
+                      reinterpret_cast<PfnWglDeleteContext>(proxy_delete_ctx)(shared_ctx) != FALSE,
+                  "shared context deleted via proxy");
+        } else {
+            std::printf("SKIP: shared modern context creation unsupported by driver\n");
+        }
+
+        // Delete/recreate on the same DC with observed lifecycle transitions.
+        HGLRC first = nullptr;
+        const bool first_created = createModernContextViaProxy(proxy, win2.dc, nullptr, first);
+        check(first_created && first != nullptr, "delete/recreate: first modern context created");
+        if (first != nullptr) {
+            check(proxy.make_current(win2.dc, first) != FALSE, "delete/recreate: first context current");
+            check(basicWrappedClearWorks(ctx, proxy_get_proc("glClearNamedFramebufferfv"), 32, 32),
+                  "delete/recreate: wrapped clear works on first context");
+            check(proxy.make_current(ctx.dc, ctx.rc) != FALSE,
+                  "delete/recreate: primary restored before delete");
+            check(proxy_delete_ctx != nullptr &&
+                      reinterpret_cast<PfnWglDeleteContext>(proxy_delete_ctx)(first) != FALSE,
+                  "delete/recreate: first context deleted via proxy");
+        }
+        HGLRC second = nullptr;
+        const bool second_created = createModernContextViaProxy(proxy, win2.dc, nullptr, second);
+        check(second_created && second != nullptr, "delete/recreate: recreated context created");
+        if (second != nullptr) {
+            check(proxy.make_current(win2.dc, second) != FALSE, "delete/recreate: recreated context current");
+            check(basicWrappedClearWorks(ctx, proxy_get_proc("glClearNamedFramebufferfv"), 32, 32),
+                  "delete/recreate: wrapped clear works after handle delete/recreate");
+            check(proxy.make_current(ctx.dc, ctx.rc) != FALSE, "delete/recreate: primary restored finally");
+            check(proxy_delete_ctx != nullptr &&
+                      reinterpret_cast<PfnWglDeleteContext>(proxy_delete_ctx)(second) != FALSE,
+                  "delete/recreate: recreated context deleted via proxy");
+        }
+    }
+    destroyWindowDc(win2);
+
+    // Concurrent independent contexts, each current on its own worker thread.
+    WindowDc worker_win1;
+    WindowDc worker_win2;
+    std::string worker_window_error;
+    const bool worker_windows_ok = prepareWindowDc(worker_win1, worker_window_error) &&
+                                   prepareWindowDc(worker_win2, worker_window_error);
+    check(worker_windows_ok, "worker windows created");
+    HGLRC worker_ctx1 = nullptr;
+    HGLRC worker_ctx2 = nullptr;
+    if (worker_windows_ok) {
+        check(createModernContextViaProxy(proxy, worker_win1.dc, nullptr, worker_ctx1) &&
+                  worker_ctx1 != nullptr,
+              "worker context 1 created");
+        check(createModernContextViaProxy(proxy, worker_win2.dc, nullptr, worker_ctx2) &&
+                  worker_ctx2 != nullptr,
+              "worker context 2 created");
+    }
+    if (worker_ctx1 != nullptr && worker_ctx2 != nullptr) {
+        check(proxy.make_current(nullptr, nullptr) != FALSE, "release primary before worker threads");
+        WorkerJob jobs[2];
+        jobs[0].ctx = &ctx;
+        jobs[0].proxy = &proxy;
+        jobs[0].dc = worker_win1.dc;
+        jobs[0].rc = worker_ctx1;
+        jobs[1].ctx = &ctx;
+        jobs[1].proxy = &proxy;
+        jobs[1].dc = worker_win2.dc;
+        jobs[1].rc = worker_ctx2;
+        HANDLE threads[2]{};
+        threads[0] = CreateThread(nullptr, 0, &workerThreadMain, &jobs[0], 0, nullptr);
+        threads[1] = CreateThread(nullptr, 0, &workerThreadMain, &jobs[1], 0, nullptr);
+        check(threads[0] != nullptr && threads[1] != nullptr, "worker threads started");
+        if (threads[0] != nullptr) WaitForSingleObject(threads[0], 15000);
+        if (threads[1] != nullptr) WaitForSingleObject(threads[1], 15000);
+        if (threads[0] != nullptr) CloseHandle(threads[0]);
+        if (threads[1] != nullptr) CloseHandle(threads[1]);
+        check(jobs[0].ok, "independent context 1 renders through wrapper on worker thread");
+        check(jobs[1].ok, "independent context 2 renders through wrapper on worker thread");
+        check(proxy.make_current(ctx.dc, ctx.rc) != FALSE, "restore primary after worker threads");
+        check(wglGetCurrentContext() == ctx.rc, "primary current after worker threads");
+    }
+    if (worker_ctx1 != nullptr && proxy_delete_ctx != nullptr) {
+        check(reinterpret_cast<PfnWglDeleteContext>(proxy_delete_ctx)(worker_ctx1) != FALSE,
+              "worker context 1 deleted via proxy");
+    }
+    if (worker_ctx2 != nullptr && proxy_delete_ctx != nullptr) {
+        check(reinterpret_cast<PfnWglDeleteContext>(proxy_delete_ctx)(worker_ctx2) != FALSE,
+              "worker context 2 deleted via proxy");
+    }
+    destroyWindowDc(worker_win1);
+    destroyWindowDc(worker_win2);
+
+    if (proxy.flush_stats != nullptr) proxy.flush_stats();
+
+    FreeLibrary(proxy.module);
     destroyContext(ctx);
     if (g_failures != 0) {
         std::fprintf(stderr, "arcgl_proxy_selftest: %d failure(s)\n", g_failures);
