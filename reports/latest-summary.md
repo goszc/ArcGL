@@ -8,7 +8,7 @@ _Updated 2026-12-15 UTC — branch `feat/headless-diagnostics-harness`, PR #15._
 - Repository: https://github.com/goszc/ArcGL (private).
 
 ## Confirmed native defect (EXP-0001/0004)
-- GL 3.3/4.6 core, B580 / 32.0.101.8991: `glClearNamedFramebufferfv(fbo, GL_DEPTH, 0, 1.0)` returns `GL_NO_ERROR` but leaves unbound DSA-created immutable depth targets at prep value (0.25) across 24/24 variants in the native microbench matrix. Bind + `glClearBufferfv` writes 1.0. Classic/Ziel configuration divergence is documented.
+- GL 3.3/4.6 core, B580 / 32.0.101.8991: `glClearNamedFramebufferfv(fbo, GL_DEPTH, 0, 1.0)` returns `GL_NO_ERROR` but leaves unbound DSA-created immutable depth targets at prep value (0.25) across 24/24 variants in the native microbench matrix. Bind + `glClearBufferfv` writes 1.0. Classic/other target configuration divergence is documented.
 - ArcGL `arcgl_gl.dll` wrapper (loaded through LWJGL `-Dorg.lwjgl.opengl.libname`) restores binding/clear/binding while preserving scissor, depth mask, read/draw bindings and pre-existing GL errors (self-test 20/20 PASS; safe mode returns genuine pointer). In headless Voxy run 15,325/15,325 clear calls were wrapped.
 - Driver safety: direct hidden back-buffer `glReadPixels` and Voxy depth `glGetTexImage` crashed `igxe2hpgicd64.dll+0x60058`; both raw paths are disabled/removed; no TDR/security changes.
 
