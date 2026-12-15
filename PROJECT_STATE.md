@@ -98,3 +98,17 @@ Evidence (raw local): `reports/local/steps/headless_c1_gate.json`, `reports/loca
 
 ## Next task
 Merge PR #15 after final CI check review; run alternated separate-launch headless A/B groups (native vs ArcGL workaround, Iris off/on) and remaining scenarios A–L/PresentMon; expand safe diagnostics (no raw depth/back-buffer readbacks that crash driver 8991); prepare draft v0.0.1 release and dashboard with real data.
+---
+
+## Next Engineering Phase — Execution Ledger (2026-12-15, reviewed tree `015cbfb`)
+
+| Stage | Status | Branch / evidence | Next action |
+|---|---|---|---|
+| Gate 0 — state recovery | PASS | `develop` at `015cbfb`; PRs #15/#16 merged; MSVC Debug/Release + Fabric CI green; MSVC artifact SHA-256 `4B8F64A7…379F6F`; `ArcGL Lab` hidden config with MSVC DLL + CI mod jar | Keep original instances untouched; record public-repo hygiene finding |
+| Repo visibility / sanitization | IN_PROGRESS | Verified `goszc/ArcGL` is **PUBLIC**; `reports/system_inventory.json` leaks old local tool paths; docs say "private" in several files. Do not rewrite history without approval. | Sanitize inventory + fix stale docs via `docs/public-repo-hygiene`; review historical exposure with owner |
+| P0-A — WGL context dispatch & lifecycle | IN_PROGRESS | Worktree `.worktrees/context-dispatch-lifecycle`, branch `fix/context-dispatch-lifecycle` | Context-aware dispatch manager, lifecycle hooks, fake-resolver isolation tests, overwrite `logOnce` race, safe_mode coverage |
+| P0-B — DSA clear semantics & safety | IN_PROGRESS | Worktree `.worktrees/dsa-clear-semantics`, branch `fix/dsa-clear-semantics` | Narrow AUTO scope (depth fv only unless verified), differential error/state matrix, expanded probe/self-tests, counter separation |
+| P1-A — frame-correlated per-pass profiling | IN_PROGRESS | Worktree `.worktrees/voxy-pass-telemetry`, branch `feat/voxy-pass-telemetry` | Frame/run/scenario/phase/context IDs, timestamp pairs or non-overlapping pass queries, Voxy version-gated Mixins, async summaries, overhead modes |
+| P1-B — paired headless benchmark runner | IN_PROGRESS | Worktree `.worktrees/paired-headless-benchmarks`, branch `feat/paired-headless-benchmarks` | Balanced separate-launch A/B runner, raw per-frame retention, paired statistics/CI, setup matching, pilot/confirmation protocol |
+| P2 — bottleneck experiments | NOT_STARTED | Depends on P0/P1 gates | Only after pass profiling + paired data; one hypothesis per branch |
+| Hardware validation | NOT_STARTED | Main agent serial validation on B580 (agents do not launch Minecraft concurrently) | After merging P0/P1 candidates: MSVC artifact, hidden Voxy smoke, per-pass and paired runs |
