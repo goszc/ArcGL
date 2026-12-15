@@ -4,12 +4,13 @@ _Last updated: 2026-12-15 (UTC) — migration checkpoint under Operational Engin
 
 ## Active branch and commits
 - Integration branch: `develop`
-- Latest `develop` SHA: `015cbfb` — merge of PR #16 (`docs: performance, buffer-transfer and indirect-draw report`), includes PR #15 and commits through `d88d46b`.
-- Hardware-validated code SHA (MSVC Release artifact): `6b32d94d5e71f95eef5c8c0f9a2fdcd96c2025cf` (CI run 49614802745: MSVC Debug, MSVC Release, Fabric mod all SUCCESS; CodeQL C/C++ remained pending/slow on private repo at handoff — not a required release gate).
-- `main` SHA: `e15bd8e` (`docs: add ArcGL project specification`); promote `develop` to `main` via PR when v0.0.1 documentation/release checklist is complete.
-- PR: https://github.com/goszc/ArcGL/pull/15 (MERGED 2026-12-15T18:33:33Z; self-review validation comment `#issuecomment-7745571724`).
-- Issues: #1–#14 (tracking); no closures yet pending final acceptance criteria.
-- Repository: https://github.com/goszc/ArcGL (**PUBLIC** at 2026-12-15 review; do not treat content as private; do not change visibility without owner approval)
+- Latest `develop` SHA at this update: `406f8212ec9e2255e5e0ed4adc5791dbc9b9a10e` — merge of PR #24 (`feat/voxy-pass-telemetry`), after PRs #19/#20/#21/#22/#23 (see Next Engineering Phase ledger below).
+- Hardware-validated code (C++ P0-A + P0-B): PR #21 MSVC Release artifact `arcgl-windows-x64-Release` `arcgl_gl.dll` SHA-256 `C6DF63F21B6069BB0AA2880F46EE07ACC65ECCE9C12A548CAB3E2274AB83C5D3` (unit tests, proxy selftest On + safe-mode PASS on B580/8991; paired A/B/C matrices run with this DLL). No C++ source changed after PR #21; PR #22/#24 are Python/Java/docs only.
+- Hardware-validated mod artifact: PR #24 CI jar `arcgl-diagnostics-0.1.0.jar` SHA-256 `056083140D3A6BEE75A369C84953FEEF73F0F74CA131E691C517C004EF812DC0` (pass telemetry B580 run and live `/passes` API validated; see report §6).
+- `main` SHA: `e15bd8e` (`docs: add ArcGL project specification`); promote `develop` to `main` via PR when release checklist is complete.
+- Merged PRs this phase: #17 (ledger `15b8788`), #19 (`52711a8`), #20 (`12929ba`), #22 (`51825bf`), #21 (`ac2cfa2`), #23 (`c749ac3`), #24 (`406f821`).
+- Issues: #1–#14, #18 tracking; no closures yet pending final acceptance criteria.
+- Repository: https://github.com/goszc/ArcGL (**PUBLIC**; content/history treated as public; do not change visibility or rewrite history without owner approval)
 - Remote `origin`: https://github.com/goszc/ArcGL.git
 
 ## Hardware and software (current)
@@ -25,29 +26,33 @@ _Last updated: 2026-12-15 (UTC) — migration checkpoint under Operational Engin
 
 | Capability | Status | Evidence (current/historical) | Next action |
 |---|---|---|---|
-| Private repo + spec + docs bootstrap | VERIFIED | `goszc/ArcGL`; commits `e15bd8e`, `6403e03`; research in `reports/research.md` | Merge bootstrap PR after issue links; keep state updated |
-| System inventory + sanitized publishing | PARTIAL | `reports/system_inventory.json`; local raw `reports/local/system_inventory_full.json`; sanitizer still leaks tool/local paths in nested objects and GL section null | Fix sanitizer, add GL info from probe, rerun |
-| GitHub labels + tracking issues | VERIFIED | 18 labels; issues #1–#14 created by `tools/github_bootstrap.py` | Link PRs; close issues only with evidence |
-| DSA clear root-cause repro | VERIFIED | EXP-0001; local `reports/local/probe_dsa_{3_3,4_6}_{1,0}.json`; B580/8991 | Document broader variants (nonzero other FBO, color/stencil) |
-| ArcGL native proxy (`arcgl_gl.dll`) | VERIFIED (diagnostic GCC build) | `build/diag/arcgl_gl.dll`; loader trusted System32; self-test 20/20 PASS on B580 incl. safe mode; stats/log local | Rebuild via MSVC CI artifact; PR + merge; add context tracking tests |
+| Repo + spec + docs bootstrap | VERIFIED | `goszc/ArcGL` is **PUBLIC** (verified); commits `e15bd8e`, `6403e03`; research in `reports/research.md`; stale private wording corrected in PR #19 | Treat committed content as public; owner approval for history/settings changes |
+| System inventory + sanitized publishing | VERIFIED (current tree) | PR #19 `52711a8`: `reports/system_inventory.json` sanitized (0 local path/username/machine hits), recursive sanitizer in `scripts/discover_system.ps1`, audit `reports/public-exposure-audit.md`; old commits still contain historical paths | Optional owner-approved history cleanup; keep raw local |
+| GitHub labels + tracking issues | VERIFIED | 18 labels; issues #1–#14 + #18 created | Link PRs; close issues only with evidence |
+| DSA clear root-cause repro | VERIFIED (broader matrix) | EXP-0001/0004 + P0-B PR #21 121-case probe: 79 PASS / 42 DIVERGENT; unbound fv depth fails for DSA immutable and classic mutable D24/D32F/D24S8 at 64/1024/1920 sizes + 4x multisample; iv/fi/color pass | Re-run on newer approved drivers; retire profile flags when fixed |
+| ArcGL native proxy (`arcgl_gl.dll`) | VERIFIED (MSVC Release artifact, B580) | PR #21 artifact SHA-256 `C6DF63F2…83C5D3`; unit + proxy selftest On/safe-mode PASS on B580/8991; isolated MSVC diagnostic; context-aware dispatch PR #20 merged; GCC diagnostic CTest 7/7 PASS | Re-run selftests after any C++ change |
 | Depth-clear workaround in-game loading | PARTIAL | Normal Prism lab launch with `-Dorg.lwjgl.opengl.libname`; `build/diag/arcgl.log` shows hardware B580 verified; Voxy created | Complete programmatic A/B terrain validation (needs Stage C mod) |
 | Voxy in-game terrain A/B | PARTIAL | Baseline screenshot `reports/local/screenshots/baseline_2026-12-15_14.15.07.png`; candidate screenshot `arcgl_workaround.png` had Game Menu and is NOT valid comparison | Use ArcGL Diagnostics camera/screenshot endpoints for identical-position comparison |
-| Fabric `ArcGL Diagnostics` mod | PARTIAL | `integrations/minecraft/arcgl-diagnostics`; Gradle bootstrap build SUCCESSFUL (MC 26.2, Loom 1.19.7, Java 25) | Implement C1/C2/C3 control + telemetry slice; deploy to ArcGL Lab; verify endpoints |
+| Fabric `ArcGL Diagnostics` mod | VERIFIED (headless control + pass telemetry) | PR #24 merged `406f821`; CI jar SHA-256 `05608314…12DC0`; hidden control/API + frame/GPU telemetry + version-gated Voxy pass profiling; `/passes` live API, raw JSONL/CSV export, `analyze_passes.py` all validated on B580 | Default `frame-only`; protocol-valid overhead check; expand scenarios |
 | Isolated lab instance with existing Prism account | VERIFIED (user-authorized normal Prism) | `ArcGL Lab` added under normal `%APPDATA%\PrismLauncher\instances\ArcGL Lab` using existing account; original `Everything Voxy` untouched; sandbox copy in `prism-data/` (offline wizard unusable) | Keep original instances untouched; ensure scripts only touch `ArcGL Lab` |
 | Native microbenchmark matrix | VERIFIED (GCC diagnostic, single run) | `benchmarks/microbench_gl.cpp`; `reports/local/microbench/microbench_initial.json`; 142 entries, 117 ok, 25 validation_failed; EXP-0004 | Rebuild/run MSVC CI artifact; no MDICount 30ms GPU slowdown on 8991; record mapped PARAMETER_BUFFER rejection |
 | Prism/launcher automation + runner | VERIFIED (headless) | `tools/run_benchmark.py` + `tools/arcgl_diag.py`; runner smoke exit 0; `20261215-151406-runner_smoke_headless/result.json`; EXP-0002 | Add alternated runs/scenarios/PresentMon; harden crash recovery |
 | External telemetry (PresentMon/ETW) | PARTIAL | PresentMon 2.3.1 CLI option in runner; WPR located; not yet collected/presented | Run PresentMon on hidden-window runs; separate presentation vs internal timing |
-| Baseline 5 clean runs / scenarios A–L | PARTIAL | Headless no-Iris 5-run groups native 132.92±3.74 FPS / workaround 143.37±5.78 FPS; sanitized `reports/benchmarks/headless_noiris_5runs_20261215.json`; EXP-0005 non-alternated/investigate | Alternated separate-launch groups; vanilla/Sodium/LOD/shaders/streaming/stability scenarios |
-| CI / MSVC builds / packaging / draft release | PARTIAL | `.github/workflows/ci.yml` + `codeql.yml`; PR #15; Fabric mod job passed; MSVC `.def`/wglGetCurrentDC fixes pushed `25e021c` | Verify green MSVC run, download artifact, test on B580; draft v0.0.1 release |
+| Paired baselines / scenarios A–L | PARTIAL | Headless paired static_terrain: primary A/B/C 18/18 valid, A→C +2.93% (CI −5.21..+11.77) INVESTIGATE; confirmation A/C 12/12 valid, +9.22% (CI −10.42..+33.16) not_confirmed; EXP-0006/0007/0008; old non-alternated EXP-0005 retained as historical | Run overhead validation and additional scenarios (rotation/flight/streaming/LOD/water/shaders/stability) with paired protocol |
+| CI / MSVC builds / packaging / draft release | PARTIAL | PR #19–#24 CI: MSVC Debug/Release + Fabric green; CodeQL pending/slow; MSVC PR #21 artifact downloaded/validated on B580; draft release not prepared | Regenerate dashboard/release draft after docs/ledger PR; public release requires approval |
 | Dashboard + technical report | VERIFIED (tooling, empty/real summary generated) | `tools/generate_dashboard.py`, `tools/sanitize_report.py`, `docs/report.md`; local dashboard generated from summary | Regenerate/publish dashboard after final measurements |
 
 ## Confirmed defect (B580, 32.0.101.8991)
-`glClearNamedFramebufferfv(fbo, GL_DEPTH, 0, {1.0})` returns `GL_NO_ERROR` and
-leaves a DSA-created immutable depth texture unchanged when `fbo` is not the
-current draw framebuffer. Bind + `glClearBufferfv` or named clear while bound
-writes `1.0`. Classic objects do not reproduce. ArcGL proxy self-test validates
-wrapper semantics (draw/read binding restoration, scissor, depth mask, error
-preservation, safe mode).
+`glClearNamedFramebufferfv(fbo, GL_DEPTH, 0, {value})` returns `GL_NO_ERROR` and
+silently leaves the depth attachment unchanged when `fbo` is not the current
+draw framebuffer. Verified by the 121-case P0-B probe (79 PASS / 42 DIVERGENT):
+DSA immutable and classic mutable targets, D24/D32F/D24S8, 64x64/1024x1024/1920x1080,
+default or other FBO bound, 4x multisample D24 renderbuffers, scissor and clamp
+cases. Bound named clears and bind + `glClearBufferfv` write correctly.
+`glClearNamedFramebufferiv(GL_STENCIL)`, `glClearNamedFramebufferfi(GL_DEPTH_STENCIL)`
+and color clears pass natively. Auto repair is limited to verified `fv + GL_DEPTH`;
+ArcGL proxy/semantics selftests validate fallback state restoration, errors,
+pass-through counters and safe mode.
 
 ## Known pitfalls
 - PowerShell 5.1 is `powershell.exe`; `pwsh` is not installed. Passing an argument array with spaces to `Start-Process` joins without quoting; pass a single pre-quoted argument string.
@@ -97,18 +102,20 @@ Evidence (raw local): `reports/local/steps/headless_c1_gate.json`, `reports/loca
 - Local MSVC Build Tools installation is therefore no longer a blocker for validated artifacts; optional admin install remains approval-gated.
 
 ## Next task
-Merge PR #15 after final CI check review; run alternated separate-launch headless A/B groups (native vs ArcGL workaround, Iris off/on) and remaining scenarios A–L/PresentMon; expand safe diagnostics (no raw depth/back-buffer readbacks that crash driver 8991); prepare draft v0.0.1 release and dashboard with real data.
+Finalize the next-phase docs/ledger PR and report; complete protocol-valid pass-profiling overhead characterization; then choose one P2 hypothesis (e.g. `voxy.build_draw_calls` GPU cost or `voxy.temporal` CPU wall anomaly) with predeclared threshold, correctness and paired confirmation. Expand scenarios A–L/PresentMon only after that; keep driver-safety limits and no experimental flag enabled by default.
 ---
 
-## Next Engineering Phase — Execution Ledger (2026-12-15, reviewed tree `015cbfb`)
+## Next Engineering Phase — Execution Ledger (2026-12-15, base `015cbfb`, integrated on `develop` through `406f821`)
 
 | Stage | Status | Branch / evidence | Next action |
 |---|---|---|---|
-| Gate 0 — state recovery | PASS | `develop` at `015cbfb`; PRs #15/#16 merged; MSVC Debug/Release + Fabric CI green; MSVC artifact SHA-256 `4B8F64A7…379F6F`; `ArcGL Lab` hidden config with MSVC DLL + CI mod jar | Keep original instances untouched; record public-repo hygiene finding |
-| Repo visibility / sanitization | IN_PROGRESS | Verified `goszc/ArcGL` is **PUBLIC**; `reports/system_inventory.json` leaks old local tool paths; docs say "private" in several files. Do not rewrite history without approval. | Sanitize inventory + fix stale docs via `docs/public-repo-hygiene`; review historical exposure with owner |
-| P0-A — WGL context dispatch & lifecycle | IN_PROGRESS | Worktree `.worktrees/context-dispatch-lifecycle`, branch `fix/context-dispatch-lifecycle` | Context-aware dispatch manager, lifecycle hooks, fake-resolver isolation tests, overwrite `logOnce` race, safe_mode coverage |
-| P0-B — DSA clear semantics & safety | IN_PROGRESS | Worktree `.worktrees/dsa-clear-semantics`, branch `fix/dsa-clear-semantics` | Narrow AUTO scope (depth fv only unless verified), differential error/state matrix, expanded probe/self-tests, counter separation |
-| P1-A — frame-correlated per-pass profiling | IN_PROGRESS | Worktree `.worktrees/voxy-pass-telemetry`, branch `feat/voxy-pass-telemetry` | Frame/run/scenario/phase/context IDs, timestamp pairs or non-overlapping pass queries, Voxy version-gated Mixins, async summaries, overhead modes |
-| P1-B — paired headless benchmark runner | IN_PROGRESS | Worktree `.worktrees/paired-headless-benchmarks`, branch `feat/paired-headless-benchmarks` | Balanced separate-launch A/B runner, raw per-frame retention, paired statistics/CI, setup matching, pilot/confirmation protocol |
-| P2 — bottleneck experiments | NOT_STARTED | Depends on P0/P1 gates | Only after pass profiling + paired data; one hypothesis per branch |
-| Hardware validation | NOT_STARTED | Main agent serial validation on B580 (agents do not launch Minecraft concurrently) | After merging P0/P1 candidates: MSVC artifact, hidden Voxy smoke, per-pass and paired runs |
+| Gate 0 — state recovery | PASS | PR #17 ledger merged `15b8788`; base `015cbfb`; repo verified PUBLIC; MSVC CI artifact validated on B580 | Keep ledger updated each milestone |
+| Repo visibility / sanitization (#18) | PASS | PR #19 merged `52711a8`; current `reports/system_inventory.json` parse OK with 0 local path/username/machine hits; recursive PS 5.1 sanitizer; audit `reports/public-exposure-audit.md` | Optional owner-approved history cleanup/security settings; no history rewrite performed |
+| P0-A — WGL context dispatch & lifecycle (#4/#5) | PASS | PR #20 merged `12929ba`; `src/interception/context_dispatch.*` + `dispatch_policy.*`; per-context `HGLRC+generation` immutable tables; lifecycle success-only notifications; atomic `logOnce`; fake-resolver/aliases/safe-mode/concurrency tests; MSVC B580 unit + proxy selftest On/safe-mode PASS | Accepted; document GLFW System32 lifecycle blind spot already in `docs/context-dispatch.md` |
+| P0-B — DSA clear semantics & safety (#2/#12) | PASS | PR #21 merged `ac2cfa2` (plus probe skip fix from PR #21 `bb103b9`); Auto repairs only verified `fv+GL_DEPTH`; detailed counters; 121-case B580 probe = 79 PASS / 42 DIVERGENT / 0 setup errors; clear selftests On/Auto/safe-mode PASS; `kGlStencil` corrected to `0x1802` | Re-run probe on newer approved drivers; consider state-cache optimization only if measured and safe |
+| P1-A — frame-correlated per-pass profiling (#7/#8) | PASS (hardware validated; overhead target NOT yet demonstrated) | PR #24 merged `406f821`; frame/benchmark/scenario/phase/context IDs; non-blocking `GL_TIMESTAMP` pool; 17 Voxy hooks/11 version-gated Mixins; 16/17 passes observed on B580 run `bench_316d39efbf584615` (Iris-only pass unobserved); 0 dropped/invalid queries; raw JSONL/CSV export + `/passes` live API verified; `analyze_passes.py` tests PASS; EXP-0008 short overhead diagnostic: `pass-timing+counters` vs `frame-only` −2.93% avg FPS (95% CI −10.28..+5.01, 4 pairs, 20 s windows) → diagnostic-only, <2% target not demonstrated | Keep default `frame-only`; protocol-valid 30–60 s ≥5-pair overhead check; review `active_sections` counter semantics; use pass data to choose P2 hypothesis |
+| P1-B — paired headless benchmark runner (#1/#8) | PASS | PR #22 merged `51825bf`; libname-prefix bug fixed PR #23 `c749ac3`; 21 synthetic tests PASS; B580 primary A/B/C 18/18 valid (0 exclusions) + confirmation A/C 12/12 valid (0 exclusions), lab restored byte-for-byte | Keep raw per-frame schema gap documented; extend scenarios beyond static_terrain |
+| New Minecraft performance evidence | **INVESTIGATE** (no KEEP/REVERT claim) | Primary: A→B +1.96% (98.33% CI −10.03..+15.55), A→C +2.93% (−5.21..+11.77), B→C +0.95% (−4.78..+7.03), all 6 pairs, drift −1.41% no warning, raw verified. Confirmation A/C: +9.22% point, 98.33% CI −10.42..+33.16, drift warning +14.17%, `git_commit` setup mismatch (`c749ac3` vs `406f821`), not confirmed. See `reports/next-phase-report-2026-12-15.md` §4–5 | No experimental performance flag promoted; proceed to P2 only after overhead/confirmation clarity |
+| P2 — bottleneck experiments | NOT_STARTED | Depends on P0/P1 gates; pass data shows `voxy.build_draw_calls` 2.585 ms exclusive GPU mean (55%) and `voxy.temporal` 4.361 ms CPU wall vs 0.271 ms GPU as diagnostic leads | Choose one hypothesis/branch after protocol-valid overhead check; one variable per experiment; correctness + paired confirmation |
+| Hardware validation | PASS (serial on B580/8991) | MSVC artifact PR #21: unit, proxy On, proxy safe-mode PASS; GCC CTest 7/7 PASS; B580 probe 121 cases; hidden runner smoke 4/4; primary 18/18; confirmation 12/12; pass telemetry run + live `/passes`; all hidden 1280x720, B580 renderer verified, lab restored, audio categories muted in lab options for runs after owner request | Preserve `Everything Voxy`; keep raw evidence local |
+| Public/upstream/release actions | GATED | No release published, repo visibility unchanged, no upstream public posts, no history rewrite, no driver/admin install | Request owner approval before any of these |
