@@ -53,3 +53,5 @@ avoid perturbing submission timing.
 - Sanitized summaries: `reports/benchmarks/` and `reports/latest-summary.md`.
 - Acceptance thresholds are predeclared per experiment based on baseline noise;
   regressions disable the optimization.
+- Controlled paired headless A/B matrices and run-level statistics are
+  specified in [paired-benchmarking.md](paired-benchmarking.md).
