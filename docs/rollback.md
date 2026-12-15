@@ -1,6 +1,8 @@
 # Rollback
 
-All ArcGL changes are confined to the isolated sandbox and are reversible.
+> **Update (2026-12-15):** Current automated testing uses normal Prism's isolated `ArcGL Lab` instance with backups under `reports/local/backups/`. Use `uninstall-test.ps1` (optionally `-RemoveLab`) or `scripts/uninstall-test.ps1`; the original `Everything Voxy` instance is never touched by these scripts.
+
+All ArcGL changes are confined to the isolated lab/sandbox and are reversible.
 
 ## Quick rollback (disabled features, process restart)
 

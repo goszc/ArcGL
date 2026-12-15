@@ -57,3 +57,21 @@ candidate data, variance, correctness, stability and decision. Raw data lives in
 - **Data (single run each, NOT conclusive):** native (no ArcGL) avg 131.93 FPS / GPU 6.48 ms / frame p99 11.48 ms, 661 frames; ArcGL workaround auto avg 127.38 FPS / GPU 6.74 ms / frame p99 11.61 ms, 639 frames. Captures visually equivalent (clouds/time animation differ); mean RGB ~100.9/120.7/170.2 both; non-black 0.9544 both.
 - **Observation:** standalone native probe confirms driver DSA bug on 8991, but installed Voxy 0.2.19-beta rendered equivalent captures natively in this lane; workaround adds ~3.4% avg FPS delta in this run (unpaired). Needs 5+ alternated runs before any overhead conclusion.
 - **Decision:** **INVESTIGATE** with alternated runs; no performance claim from single run. Raw: `reports/local/steps/headless_*.json`.
+
+## EXP-0004 — Native WGL microbenchmark matrix (Arc B580 / 32.0.101.8991)
+
+- **Raw:** `reports/local/microbench/microbench_initial.json` (142 entries, 117 ok, 25 validation_failed, 0 skipped; single run, 15 samples per case, 300 ms GPU warmup).
+- **Indirect draw:** in synthetic 1024/16384/65536-command loads, `glMultiDrawElementsIndirectCountARB` GPU elapsed time equals `glMultiDrawElementsIndirect` (e.g., 16384 commands: 79.16 µs vs 79.14 µs; 65536: 315.85 µs both). Difference is CPU submission: MDICount median ~2.1–3.0 µs/call (p95 50–90 µs) vs MDI 33–67 ns (p95 0.33–0.36 µs). Does **not** reproduce the 30 ms-class GPU cost reported in older driver 8425; no unsafe substitution implemented.
+- **Driver/API negative finding:** passing a persistently mapped buffer as `GL_PARAMETER_BUFFER` to MDICount produced `GL_INVALID_OPERATION` and no rendered output; unmapped/PBO-style count buffers worked and validated pixels. Needs upstream/Intel review; ArcGL does not alter semantics.
+- **Clear matrix:** all 24 `named_unbound_*` variants (GL 4.6/3.3 core, 64²/1024²/1920x1080, DSA/classic target configuration, default or other FBO bound) silently left depth at 0.25 with `GL_NO_ERROR`; bound named clear and bind+`glClearBufferfv` wrote 1.0. Classic-target divergence from the minimal probe is configuration-dependent and documented, not hidden.
+- **Other medians:** state calls 6.7–36 ns; persistent map 16 MB ~2.97 ms; fence sync+delete 67.7 µs; explicit blocking fence wait ~490 µs; compute 64 MB 1.55 ms; shader compile 0.3–4.2 ms (no consistent cold penalty); texture alloc+upload 1024² ~2.0 µs CPU / ~70 µs GPU (DSA) and 6.49 µs CPU / ~260 µs GPU (2048²).
+- **Decision:** KEEP microbenchmark suite as evidence tool; no performance workaround for MDICount on 8991.
+
+## EXP-0005 — Headless no-Iris 5-run groups, native vs ArcGL workaround
+
+- **Method:** `run_benchmark.py --launch --quit --runs 5 --settle-seconds 18 --warmup-ms 3000 --duration-ms 5000 --camera=-2.4,110.0,244.9,180.0,15.0`; one hidden 1280x720 process per group, all five runs sequential inside the process; groups **not alternated**.
+- **Raw (local):** `reports/local/benchmarks/20261215-151730-baseline_native_headless/result.json`, `reports/local/benchmarks/20261215-151915-workaround_headless_noiris/result.json`; sanitized summary `reports/benchmarks/headless_noiris_5runs_20261215.json`.
+- **Native (no ArcGL):** avg FPS mean 132.92 (sd 3.74, range 130.18–140.32); 1% low mean 92.99 (sd 3.90); 0.1% low mean 86.49; GPU avg mean 6.537 ms (sd 0.139); frame p99 mean 10.31 ms (sd 0.47).
+- **ArcGL workaround:** avg FPS mean 143.37 (sd 5.78, range 135.91–150.95); 1% low mean 110.23 (sd 5.91); 0.1% low mean 104.22 (sd 10.40); GPU avg mean 6.082 ms (sd 0.202); frame p99 mean 8.79 ms (sd 0.35).
+- **Correctness:** 5 captures per group (1280x720, non-black ~95.4%, opaque 1.0); native and workaround captures visually equivalent (clouds/time animation vary). ArcGL stats: 15,325/15,325 clear calls wrapped.
+- **Confound / decision:** **INVESTIGATE** — workaround group ran later; runs trended upward in both groups (warm-up/clock/Voxy streaming), so the ~7.9% mean FPS difference cannot be attributed to ArcGL. Need alternated separate-launch runs before any KEEP/REVERT performance claim. Correctness of the wrapper was separately validated by proxy self-test.

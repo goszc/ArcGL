@@ -1,8 +1,10 @@
 # Installation (Isolated Test Instance Only)
 
-ArcGL does not install globally. The supported workflow is an isolated Prism
-data directory under the workspace and a cloned lab instance. The original
-Prism directory and its instances are only read during cloning.
+> **Update (2026-12-15):** Routine automation now targets the isolated `ArcGL Lab` instance inside the normal Prism data directory (user-authorized, existing Prism account, original `Everything Voxy` untouched). `install-test.ps1` / `uninstall-test.ps1` add `-Darcgl.headless=true`, the ArcGL libname and the `ArcGL Diagnostics` mod jar only to `ArcGL Lab`, backing up `instance.cfg` under `reports/local/backups/`. The `prism-data/` offline sandbox notes below are retained for historical/offline-only use; offline launch hit Prism's first-run/account gate. See `docs/minecraft-diagnostics.md`, `docs/http-api.md` and `AGENTS.md` (Headless-First Policy).
+
+ArcGL does not install globally. The original offline-sandbox workflow copied
+Prism data into a workspace directory and cloned a lab instance. The original
+Prism directory and its instances are never modified by that copy workflow.
 
 ## Prerequisites
 

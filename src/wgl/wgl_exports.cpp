@@ -118,7 +118,7 @@ ARCGL_WGL_API HGLRC WINAPI ARCGL_WGL_FN(wglGetCurrentContext)(VOID) {
     return fn ? fn() : nullptr;
 }
 
-ARCGL_API HDC WINAPI wglGetCurrentDC(VOID) {
+ARCGL_WGL_API HDC WINAPI ARCGL_WGL_FN(wglGetCurrentDC)(VOID) {
     using Fn = decltype(&wglGetCurrentDC);
     auto fn = arcgl::resolveTyped<Fn>("wglGetCurrentDC");
     return fn ? fn() : nullptr;
