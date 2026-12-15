@@ -98,9 +98,17 @@ foreach ($vc in @(Get-CimInstance Win32_VideoController)) {
     $vram = $null
     if ($reg -and $reg.'HardwareInformation.qwMemorySize') { $vram = [int64]$reg.'HardwareInformation.qwMemorySize' }
     elseif ($vc.AdapterRAM -and $vc.AdapterRAM -gt 0) { $vram = [int64]$vc.AdapterRAM }
+    $pnpSanitized = $null
+    if ($vc.PNPDeviceID) {
+        if ($vc.PNPDeviceID -match '^(PCI\\VEN_[0-9A-Fa-f]{4}&DEV_[0-9A-Fa-f]{4}(?:&SUBSYS_[0-9A-Fa-f]{8})?(?:&REV_[0-9A-Fa-f]{2})?)') {
+            $pnpSanitized = $Matches[1]
+        } else {
+            $pnpSanitized = ($vc.PNPDeviceID -replace '\\[^\\]*$', '')
+        }
+    }
     $gpus += [ordered]@{
         name = $vc.Name
-        pnpDeviceId = $vc.PNPDeviceID
+        pnpDeviceId = $pnpSanitized
         vendor = if ($vc.Name -match 'Intel') { 'Intel' } elseif ($vc.Name -match 'NVIDIA') { 'NVIDIA' } elseif ($vc.Name -match 'AMD|Radeon') { 'AMD' } else { 'unknown' }
         driverVersion = $vc.DriverVersion
         driverDate = if ($vc.DriverDate) { $vc.DriverDate.ToString('yyyy-MM-dd') } else { $null }
@@ -233,12 +241,12 @@ if ($prismExeCandidates -and (Test-Path -LiteralPath $prismData)) {
 # --- Profilers / observability -------------------------------------------
 $obs = [ordered]@{
     presentMonService = (Get-Service -Name 'PresentMonService' -ErrorAction SilentlyContinue | Select-Object -First 1 | ForEach-Object { $_.Status.ToString() })
-    presentMonCli = @(Get-ChildItem -LiteralPath "${env:ProgramFiles(x86)}\RivaTuner Statistics Server\Plugins\Client\PresentMonDataProvider" -Filter 'PresentMon-*-x64*.exe' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
-    wpr = (Get-Command 'wpr.exe' -ErrorAction SilentlyContinue).Source
-    gpuZ = @("${env:ProgramFiles(x86)}\GPU-Z", "${env:ProgramFiles}\GPU-Z") | Where-Object { Test-Path -LiteralPath $_ }
+    presentMonCli = @(Get-ChildItem -LiteralPath "${env:ProgramFiles(x86)}\RivaTuner Statistics Server\Plugins\Client\PresentMonDataProvider" -Filter 'PresentMon-*-x64*.exe' -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object { $_.Name })
+    wpr = if (Get-Command 'wpr.exe' -ErrorAction SilentlyContinue) { 'wpr.exe' } else { $null }
+    gpuZ = [bool](@("${env:ProgramFiles(x86)}\GPU-Z", "${env:ProgramFiles}\GPU-Z") | Where-Object { Test-Path -LiteralPath $_ })
     msiAfterburner = Test-Path -LiteralPath "${env:ProgramFiles(x86)}\MSI Afterburner\MSIAfterburner.exe"
     rtss = Test-Path -LiteralPath "${env:ProgramFiles(x86)}\RivaTuner Statistics Server\RTSS.exe"
-    intelGpa = @(Get-ChildItem -LiteralPath (Join-Path $env:ProgramFiles 'Intel') -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'GPA|Graphics Performance' } | ForEach-Object { $_.FullName })
+    intelGpa = @(Get-ChildItem -LiteralPath (Join-Path $env:ProgramFiles 'Intel') -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'GPA|Graphics Performance' } | Sort-Object Name | ForEach-Object { $_.Name })
 }
 
 $inventory = [ordered]@{
@@ -274,58 +282,75 @@ $fullPath = Join-Path $localDir 'system_inventory_full.json'
 if (-not $SkipFull) { $inventory | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $fullPath -Encoding UTF8 }
 
 # --- Sanitize -------------------------------------------------------------
-function ConvertTo-SanitizedCopy($value) {
-    if ($null -eq $value) { return $null }
-    if ($value -is [System.Collections.IDictionary]) {
+function Test-SensitiveKeyName([string]$Name) {
+    if ([string]::IsNullOrEmpty($Name)) { return $false }
+    if ($Name -match '^(?i)(machine|machinename|computername|hostname|user|username|account|email|token|password|secret)$') { return $true }
+    # Strip every filesystem path property (path, paths, localPath, localLauncherPath, javaPath, sourcePath, ...).
+    if ($Name -match '(?i)^(paths?|.*path)$') { return $true }
+    return $false
+}
+
+function Protect-InventoryString([string]$Text) {
+    if ($null -eq $Text -or $Text.Length -eq 0) { return $Text }
+    $s = $Text
+    # Replace the most specific values first; guard against empty environment variables.
+    if ($env:USERPROFILE) { $s = $s -replace [regex]::Escape($env:USERPROFILE), '<home>' }
+    if ($env:USERNAME) { $s = $s -replace [regex]::Escape($env:USERNAME), '<user>' }
+    if ($env:COMPUTERNAME) { $s = $s -replace [regex]::Escape($env:COMPUTERNAME), '<machine>' }
+    $s = $s -replace '(?i)\b[A-Z]:\\Users\\[^\\\s"''<>]+', '<home>'
+    $s = $s -replace '(?i)\b[A-Z]:/Users/[^/\s"''<>]+', '<home>'
+    $s = $s -replace '(?i)(?<![\w.-])/home/[^/\s"''<>]+', '<home>'
+    $s = $s -replace '(?i)(?<![\w.-])/Users/[^/\s"''<>]+', '<home>'
+    $s = $s -replace '(?i)\b[A-Z]:\\[^\s"''<>]+', '<path>'
+    $s = $s -replace '(?i)\b[A-Z]:/[^\s"''<>]+', '<path>'
+    return $s
+}
+
+function ConvertTo-SanitizedValue {
+    param(
+        [AllowNull()] $Value,
+        [int]$Depth = 0,
+        [string]$KeyName = ''
+    )
+    if ($null -eq $Value) { return $null }
+    if ($Depth -gt 32) { return $null }
+    if ($Value -is [string]) {
+        $text = Protect-InventoryString $Value
+        if ($KeyName -eq 'version') {
+            $text = (($text -split '\r?\n') | Select-Object -First 1)
+        }
+        return $text
+    }
+    if ($Value -is [System.Collections.IDictionary]) {
         $out = [ordered]@{}
-        foreach ($k in $value.Keys) {
-            if ($k -in @('machine','user','path','paths','localPath','javaPath')) {
-                if ($k -eq 'user' -or $k -eq 'machine') { continue }
-                if ($k -eq 'path') { continue }
-            }
-            $v = $value[$k]
-            if ($k -eq 'presentMonCli' -and $v) { $out[$k] = @($v | ForEach-Object { Split-Path $_ -Leaf }) }
-            elseif ($k -eq 'gpuZ' -and $v) { $out[$k] = ($v.Count -gt 0) }
-            elseif ($k -eq 'path' -or $k -eq 'paths' -or $k -eq 'localPath' -or $k -eq 'javaPath') { continue }
-            elseif ($k -eq 'instance') { $out[$k] = $v }
-            else { $out[$k] = ConvertTo-SanitizedCopy $v }
+        foreach ($k in @($Value.Keys)) {
+            $keyName = [string]$k
+            if (Test-SensitiveKeyName $keyName) { continue }
+            $out[$keyName] = ConvertTo-SanitizedValue -Value $Value[$k] -Depth ($Depth + 1) -KeyName $keyName
         }
         return $out
     }
-    if ($value -is [System.Collections.IEnumerable] -and $value -isnot [string]) {
-        $arr = @()
-        foreach ($item in $value) { $arr += ConvertTo-SanitizedCopy $item }
-        return ,$arr
+    if ($Value -is [System.Management.Automation.PSCustomObject]) {
+        $out = [ordered]@{}
+        foreach ($prop in @($Value.PSObject.Properties)) {
+            $keyName = [string]$prop.Name
+            if (Test-SensitiveKeyName $keyName) { continue }
+            $out[$keyName] = ConvertTo-SanitizedValue -Value $prop.Value -Depth ($Depth + 1) -KeyName $keyName
+        }
+        return $out
     }
-    if ($value -is [string]) {
-        $s = $value
-        $s = $s -replace [regex]::Escape($env:USERNAME), '<user>'
-        $s = $s -replace [regex]::Escape($env:COMPUTERNAME), '<machine>'
-        $s = $s -replace [regex]::Escape($env:USERPROFILE), '<home>'
-        $s = $s -replace 'C:\\Users\\[^\\\s"]+', '<home>'
-        return $s
+    if ($Value -is [System.Collections.IEnumerable] -and $Value -isnot [string]) {
+        $items = New-Object System.Collections.ArrayList
+        foreach ($item in $Value) {
+            $converted = ConvertTo-SanitizedValue -Value $item -Depth ($Depth + 1)
+            [void]$items.Add($converted)
+        }
+        return (,$items.ToArray())
     }
-    return $value
+    return $Value
 }
 
-# Convert any remaining PSCustomObject graph (for example tool output) to sanitized dictionaries.
-$sanitized = (ConvertTo-SanitizedCopy $inventory) | ConvertTo-Json -Depth 12 | ConvertFrom-Json
-# Strip every absolute path property defensively, then re-serialize.
-function Remove-LocalPaths($node) {
-    if ($null -eq $node) { return }
-    if ($node -is [System.Management.Automation.PSCustomObject]) {
-        foreach ($prop in @($node.PSObject.Properties)) {
-            if ($prop.Name -in @('localPath','localLauncherPath','path','paths','sourcePath')) {
-                $node.PSObject.Properties.Remove($prop.Name)
-            } elseif ($prop.Name -eq 'version' -and $prop.Value -is [string]) {
-                $prop.Value = ($prop.Value -split "`r?`n" | Select-Object -First 1)
-            } else { Remove-LocalPaths $prop.Value }
-        }
-    } elseif ($node -is [System.Collections.IList]) {
-        foreach ($item in $node) { Remove-LocalPaths $item }
-    }
-}
-Remove-LocalPaths $sanitized
+$sanitized = ConvertTo-SanitizedValue -Value $inventory
 $sanitizedPath = Join-Path $OutputDir 'system_inventory.json'
 $sanitized | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $sanitizedPath -Encoding UTF8
 Write-Output "Wrote local inventory: $fullPath"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Idempotently create ArcGL labels and tracking issues in the private repo.
+"""Idempotently create ArcGL labels and tracking issues in the public repo.
 
 Uses the authenticated GitHub CLI. Does not print or store credentials.
 """

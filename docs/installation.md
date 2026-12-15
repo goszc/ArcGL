@@ -29,7 +29,7 @@ Prism directory and its instances are never modified by that copy workflow.
    lab instance's `JvmArgs`, deploys `arcgl.cfg`, and stores backups under
    `reports/local/backups/`.
 4. Launch offline in the isolated sandbox:
-   `C:\Users\...\PrismLauncher\prismlauncher.exe --dir C:\Projetos\ArcGL\prism-data --launch "ArcGL Lab" --offline ArcGLTest`
+   `<PrismLauncher>\prismlauncher.exe --dir <workspace>\prism-data --launch "ArcGL Lab" --offline ArcGLTest`
    (optionally `--world "New World"`).
 5. Verify the log shows ArcGL initialization markers, `GL_VENDOR: Intel`,
    `GL_RENDERER: Intel(R) Arc(TM) B580 Graphics`, and the expected driver build.

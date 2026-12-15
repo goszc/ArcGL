@@ -48,7 +48,7 @@
                     "gpus":  [
                                  {
                                      "name":  "Intel(R) Arc(TM) B580 Graphics",
-                                     "pnpDeviceId":  "PCI\\VEN_8086\u0026DEV_E20B\u0026SUBSYS_80696688\u0026REV_00\\6\u002631D98C09\u00260\u002600080019",
+                                     "pnpDeviceId":  "PCI\\VEN_8086&DEV_E20B&SUBSYS_80696688&REV_00",
                                      "vendor":  "Intel",
                                      "driverVersion":  "32.0.101.8991",
                                      "driverDate":  "2026-08-23",
@@ -84,28 +84,22 @@
                                                       ]
                                      },
                       "cmake":  {
-                                    "path":  "C:\\Users\\Gustavo\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\\mingw64\\bin\\cmake.exe",
-                                    "version":  "cmake version 4.4.4\r\n\r\nCMake suite maintained and supported by Kitware (kitware.com/cmake)."
+                                    "version":  "cmake version 4.4.4"
                                 },
                       "ninja":  {
-                                    "path":  "C:\\Users\\Gustavo\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\\mingw64\\bin\\ninja.exe",
                                     "version":  "1.13.2"
                                 },
                       "git":  {
-                                  "path":  "C:\\Program Files\\Git\\cmd\\git.exe",
                                   "version":  "git version 2.56.1.windows.1"
                               },
                       "python":  {
-                                     "path":  "C:\\Users\\Gustavo\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
                                      "version":  "Python 3.13.17"
                                  },
                       "gccDiagnosticOnly":  {
-                                                "path":  "C:\\Users\\Gustavo\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\\mingw64\\bin\\gcc.exe",
-                                                "version":  "gcc.exe (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 16.2.0\r\nCopyright (C) 2026 Free Software Foundation, Inc.\r\nThis is free software; see the source for copying conditions.  There is NO\r\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+                                                "version":  "gcc.exe (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 16.2.0"
                                             },
                       "gppDiagnosticOnly":  {
-                                                "path":  "C:\\Users\\Gustavo\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\\mingw64\\bin\\g++.exe",
-                                                "version":  "g++.exe (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 16.2.0\r\nCopyright (C) 2026 Free Software Foundation, Inc.\r\nThis is free software; see the source for copying conditions.  There is NO\r\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+                                                "version":  "g++.exe (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 16.2.0"
                                             },
                       "clang":  null
                   },
@@ -495,7 +489,7 @@
                                                 "PresentMon-2.3.1-x64-DLSS4.exe",
                                                 "PresentMon-2.3.1-x64.exe"
                                             ],
-                          "wpr":  "C:\\WINDOWS\\system32\\wpr.exe",
+                          "wpr":  "wpr.exe",
                           "gpuZ":  true,
                           "msiAfterburner":  true,
                           "rtss":  true,

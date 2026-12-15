@@ -1,5 +1,6 @@
 # Local tool downloads (Gradle/JDK/tools; never committed)
 .tools/
+.worktrees/
 .gradle/
 __pycache__/
 *.pyc

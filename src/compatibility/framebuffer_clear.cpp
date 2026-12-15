@@ -2,65 +2,19 @@
 
 #include <windows.h>
 
-#include <atomic>
-#include <mutex>
+#include <cstdint>
 
+#include "compatibility/clear_policy.h"
 #include "core/config.h"
 #include "core/logger.h"
 #include "core/runtime.h"
-#include "hardware/hardware.h"
-#include "loader/system_opengl.h"
+#include "interception/context_dispatch.h"
 #include "profiling/profiler.h"
 
 namespace arcgl {
 namespace {
 
 constexpr GLenum kFramebufferComplete = 0x8CD5;
-using PfnCheckNamedFramebufferStatus = GLenum(APIENTRY*)(GLuint, GLenum);
-
-struct ClearDriverApi {
-    PfnIsFramebuffer is_framebuffer = nullptr;
-    PfnGetIntegerv get_integerv = nullptr;
-    PfnBindFramebuffer bind_framebuffer = nullptr;
-    PfnClearBufferfv clear_buffer_fv = nullptr;
-    PfnClearBufferiv clear_buffer_iv = nullptr;
-    PfnClearBufferfi clear_buffer_fi = nullptr;
-    PfnCheckNamedFramebufferStatus check_named_framebuffer_status = nullptr;
-    bool ready = false;
-    std::once_flag once;
-};
-
-ClearDriverApi g_driver;
-std::atomic<void*> g_real_named_fv{nullptr};
-std::atomic<void*> g_real_named_iv{nullptr};
-std::atomic<void*> g_real_named_fi{nullptr};
-std::once_flag g_missing_log_once;
-
-const ClearDriverApi& driverApi() {
-    std::call_once(g_driver.once, []() {
-        SystemOpenGL& system = systemOpenGL();
-        if (!system.ensureLoaded()) {
-            logLine("framebuffer workaround disabled at runtime: genuine opengl32.dll unavailable");
-            return;
-        }
-        g_driver.is_framebuffer = reinterpret_cast<PfnIsFramebuffer>(system.resolveProc("glIsFramebuffer"));
-        g_driver.get_integerv = reinterpret_cast<PfnGetIntegerv>(system.resolveProc("glGetIntegerv"));
-        g_driver.bind_framebuffer = reinterpret_cast<PfnBindFramebuffer>(system.resolveProc("glBindFramebuffer"));
-        g_driver.clear_buffer_fv = reinterpret_cast<PfnClearBufferfv>(system.resolveProc("glClearBufferfv"));
-        g_driver.clear_buffer_iv = reinterpret_cast<PfnClearBufferiv>(system.resolveProc("glClearBufferiv"));
-        g_driver.clear_buffer_fi = reinterpret_cast<PfnClearBufferfi>(system.resolveProc("glClearBufferfi"));
-        g_driver.check_named_framebuffer_status = reinterpret_cast<PfnCheckNamedFramebufferStatus>(
-            system.resolveProc("glCheckNamedFramebufferStatus"));
-        g_driver.ready = g_driver.is_framebuffer && g_driver.get_integerv && g_driver.bind_framebuffer &&
-                         g_driver.clear_buffer_fv && g_driver.check_named_framebuffer_status;
-        if (!g_driver.ready) {
-            std::call_once(g_missing_log_once, []() {
-                logLine("framebuffer workaround disabled at runtime: required DSA fallback entry points missing");
-            });
-        }
-    });
-    return g_driver;
-}
 
 struct FrameTimer {
     bool enabled = false;
@@ -113,7 +67,7 @@ ClearOutcome fromPolicyDecision(ClearGateDecision decision) {
 // preserved exactly.
 ClearOutcome executeFallback(const ClearDriverApi& api, ClearOperation operation, GLuint framebuffer,
                              const GLfloat* fv, const GLint* iv, GLfloat fi_depth, GLint fi_stencil) {
-    if (!api.ready) return ClearOutcome::FallbackUnavailable;
+    if (!api.ready || api.check_named_framebuffer_status == nullptr) return ClearOutcome::FallbackUnavailable;
     if (operation == ClearOperation::Iv && api.clear_buffer_iv == nullptr) {
         return ClearOutcome::FallbackUnavailable;
     }
@@ -207,31 +161,31 @@ void recordClearCall(ClearOutcome outcome, const Config& config, const FrameTime
     incrementPassThroughReason(outcome);
 }
 
-}  // namespace
+void countUnresolvedCall() {
+    profiler().increment(Counter::ContextDispatchUnresolvedCalls, 1);
+}
 
-void registerRealClearNamedFv(void* proc) {
-    g_real_named_fv.store(proc, std::memory_order_release);
-}
-void registerRealClearNamedIv(void* proc) {
-    g_real_named_iv.store(proc, std::memory_order_release);
-}
-void registerRealClearNamedFi(void* proc) {
-    g_real_named_fi.store(proc, std::memory_order_release);
-}
+}  // namespace
 
 void APIENTRY wrappedClearNamedFramebufferfv(GLuint framebuffer, GLenum buffer, GLint drawbuffer,
                                              const GLfloat* value) {
     const Config& config = runtimeConfig();
-    const PfnClearNamedFramebufferfv real_fn =
-        reinterpret_cast<PfnClearNamedFramebufferfv>(g_real_named_fv.load(std::memory_order_acquire));
+    // Adapter API: resolve the genuine driver pointer only for the currently
+    // active context. Never fall back to a pointer retained from another
+    // context or to a null call.
+    const auto table = acquireCurrentDispatchTable();
+    if (!table) {
+        countUnresolvedCall();
+        return;
+    }
+    const auto real_fn = reinterpret_cast<PfnClearNamedFramebufferfv>(table->clear_named_fv);
     const FrameTimer timer(config.profiling);
     ClearOutcome outcome = ClearOutcome::MissingRealEntry;
     if (real_fn != nullptr) {
-        const HardwareInfo& hardware = currentHardwareInfo();
         const ClearGateDecision gate =
-            evaluateClearGate(config, hardware, ClearOperation::Fv, buffer, drawbuffer, value != nullptr);
+            evaluateClearGate(config, table->hardware, ClearOperation::Fv, buffer, drawbuffer, value != nullptr);
         if (gate == ClearGateDecision::Repair) {
-            outcome = executeFallback(driverApi(), ClearOperation::Fv, framebuffer, value, nullptr, 0.0f, 0);
+            outcome = executeFallback(table->clear_driver, ClearOperation::Fv, framebuffer, value, nullptr, 0.0f, 0);
         } else {
             outcome = fromPolicyDecision(gate);
         }
@@ -245,16 +199,19 @@ void APIENTRY wrappedClearNamedFramebufferfv(GLuint framebuffer, GLenum buffer, 
 void APIENTRY wrappedClearNamedFramebufferiv(GLuint framebuffer, GLenum buffer, GLint drawbuffer,
                                              const GLint* value) {
     const Config& config = runtimeConfig();
-    const PfnClearNamedFramebufferiv real_fn =
-        reinterpret_cast<PfnClearNamedFramebufferiv>(g_real_named_iv.load(std::memory_order_acquire));
+    const auto table = acquireCurrentDispatchTable();
+    if (!table) {
+        countUnresolvedCall();
+        return;
+    }
+    const auto real_fn = reinterpret_cast<PfnClearNamedFramebufferiv>(table->clear_named_iv);
     const FrameTimer timer(config.profiling);
     ClearOutcome outcome = ClearOutcome::MissingRealEntry;
     if (real_fn != nullptr) {
-        const HardwareInfo& hardware = currentHardwareInfo();
         const ClearGateDecision gate =
-            evaluateClearGate(config, hardware, ClearOperation::Iv, buffer, drawbuffer, value != nullptr);
+            evaluateClearGate(config, table->hardware, ClearOperation::Iv, buffer, drawbuffer, value != nullptr);
         if (gate == ClearGateDecision::Repair) {
-            outcome = executeFallback(driverApi(), ClearOperation::Iv, framebuffer, nullptr, value, 0.0f, 0);
+            outcome = executeFallback(table->clear_driver, ClearOperation::Iv, framebuffer, nullptr, value, 0.0f, 0);
         } else {
             outcome = fromPolicyDecision(gate);
         }
@@ -268,16 +225,19 @@ void APIENTRY wrappedClearNamedFramebufferiv(GLuint framebuffer, GLenum buffer, 
 void APIENTRY wrappedClearNamedFramebufferfi(GLuint framebuffer, GLenum buffer, GLint drawbuffer,
                                              GLfloat depth, GLint stencil) {
     const Config& config = runtimeConfig();
-    const PfnClearNamedFramebufferfi real_fn =
-        reinterpret_cast<PfnClearNamedFramebufferfi>(g_real_named_fi.load(std::memory_order_acquire));
+    const auto table = acquireCurrentDispatchTable();
+    if (!table) {
+        countUnresolvedCall();
+        return;
+    }
+    const auto real_fn = reinterpret_cast<PfnClearNamedFramebufferfi>(table->clear_named_fi);
     const FrameTimer timer(config.profiling);
     ClearOutcome outcome = ClearOutcome::MissingRealEntry;
     if (real_fn != nullptr) {
-        const HardwareInfo& hardware = currentHardwareInfo();
         const ClearGateDecision gate =
-            evaluateClearGate(config, hardware, ClearOperation::Fi, buffer, drawbuffer, true);
+            evaluateClearGate(config, table->hardware, ClearOperation::Fi, buffer, drawbuffer, true);
         if (gate == ClearGateDecision::Repair) {
-            outcome = executeFallback(driverApi(), ClearOperation::Fi, framebuffer, nullptr, nullptr, depth, stencil);
+            outcome = executeFallback(table->clear_driver, ClearOperation::Fi, framebuffer, nullptr, nullptr, depth, stencil);
         } else {
             outcome = fromPolicyDecision(gate);
         }

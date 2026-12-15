@@ -6,9 +6,9 @@
 
 namespace arcgl {
 
-// Buffer enums for glClearBuffer*/glClearNamedFramebuffer*. Kept local to the
-// compatibility layer because core/gl_types.h currently aliases kGlStencil to
-// 0x0B90 (GL_STENCIL_TEST) instead of GL_STENCIL (0x1802).
+// Buffer enums for glClearBuffer*/glClearNamedFramebuffer*. Kept explicit and
+// local to the compatibility layer so clear gating cannot drift if shared GL
+// enum aliases change.
 inline constexpr GLenum kClearBufferDepth = 0x1801;
 inline constexpr GLenum kClearBufferStencil = 0x1802;
 inline constexpr GLenum kClearBufferDepthStencil = 0x84F9;

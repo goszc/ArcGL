@@ -60,9 +60,10 @@ HardwareInfo classifyHardware(const std::string& vendor, const std::string& rend
     for (const char* driver : kVerifiedDriversForB580) {
         if (info.is_arc_b580 && info.driver_build == driver) {
             info.verified_framebuffer_profile = true;
-            // EXP-0001 confirmed only glClearNamedFramebufferfv(GL_DEPTH) on a
-            // DSA-created immutable depth target. iv/fi remain unverified and
-            // stay pass-through under Auto until independently probed.
+            // EXP-0001 and the 121-case differential matrix confirmed only
+            // glClearNamedFramebufferfv(GL_DEPTH) fails when the target is
+            // unbound (DSA immutable and classic mutable targets alike).
+            // iv/fi pass natively and stay pass-through under Auto.
             info.verified_clear_named_fv_depth = true;
             info.verified_clear_named_iv_stencil = false;
             info.verified_clear_named_fi_depth_stencil = false;

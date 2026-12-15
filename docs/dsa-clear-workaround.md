@@ -34,25 +34,26 @@ Auto only repairs when the profile is verified **and** the operation flag is
 set. Explicit On remains a documented force/experimental override for
 unverified configurations and for iv/fi, never a silent default.
 
-### Constant bug found during P0-B
+### Constant bug fixed during P0-B integration
 
-`src/core/gl_types.h` defines `kGlStencil = 0x0B90`, which is `GL_STENCIL_TEST`
-(not `GL_STENCIL`, `0x1802`). Because `src/core/*` is outside P0-B's edit
-scope, the compatibility layer defines correct local constants in
-`clear_policy.h` (`kClearBufferDepth = 0x1801`,
+P0-B found that `src/core/gl_types.h` defined `kGlStencil = 0x0B90`
+(`GL_STENCIL_TEST`) instead of `GL_STENCIL` (`0x1802`). Integration corrected
+`kGlStencil` to `0x1802`. The compatibility layer keeps explicit local clear
+constants in `clear_policy.h` (`kClearBufferDepth = 0x1801`,
 `kClearBufferStencil = 0x1802`, `kClearBufferDepthStencil = 0x84F9`) and uses
-them for gating and `glClearBufferiv`. P0-A/main integration should correct
-`kGlStencil` in `core/gl_types.h` (or migrate callers to the clear constants).
-Unit tests assert the clear constants directly.
+them for gating and `glClearBufferiv`; unit tests assert those constants
+directly.
 
 ## 2. Runtime wrapper safety and semantics
 
 `src/compatibility/framebuffer_clear.cpp` validates in this order and never
 calls `glGetError` (pending application errors are never consumed):
 
-1. Resolve the genuine entry point registered by dispatch; if missing, count
-   `missing_real` and do nothing (fail closed/silent only for a missing real
-   pointer; dispatch normally registers before returning a wrapper).
+1. Resolve the genuine entry point and fallback helpers through the current
+   context's immutable `ContextDispatchTable` (P0-A). If no compatible context
+   table exists, count `context_dispatch_unresolved_calls` and return without
+   calling a stale or null pointer; if the per-context driver entry is missing,
+   count `missing_real` and do nothing (fail closed).
 2. Pure gate: disabled/safe/Off → pass-through; unsupported buffer → pass-through;
    invalid argument → pass-through; Auto profile/operation check; explicit On.
 3. For a repair-eligible call, run the fallback only if all of these hold:

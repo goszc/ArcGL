@@ -256,10 +256,11 @@ enums match bound reference (1281/1280); zero-FBO invalid arguments match and
 valid zero-FBO content is intentionally not read back. Details:
 `docs/dsa-clear-workaround.md`.
 
-- **Constant issue for integration:** `src/core/gl_types.h` defines
-  `kGlStencil = 0x0B90` (`GL_STENCIL_TEST`) instead of `GL_STENCIL` (0x1802).
-  The compatibility layer uses local correct constants
-  (`kClearBufferStencil = 0x1802`); core should be fixed separately.
+- **Constant bug fixed during integration:** `src/core/gl_types.h` used to
+  define `kGlStencil = 0x0B90` (`GL_STENCIL_TEST`) instead of `GL_STENCIL`
+  (0x1802); P0-B integration corrected it. The compatibility layer still uses
+  explicit local clear constants (`kClearBufferStencil = 0x1802`) and unit
+  tests assert them.
 - Measure the per-call `glIsFramebuffer` + `glGetIntegerv` +
   `glCheckNamedFramebufferStatus` overhead; consider shadowing draw binding
   only if measured material and safe across all binding call paths.

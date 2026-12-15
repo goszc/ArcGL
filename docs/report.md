@@ -16,7 +16,7 @@ _Platform: Intel Arc B580 12 GB, Intel driver 32.0.101.8991, Windows 11 Pro buil
 
 | Area | Status | Evidence / notes |
 |---|---|---|
-| Repository and documentation bootstrap | VERIFIED | Private repository `goszc/ArcGL`; specification commit `e15bd8e`, bootstrap docs commit `6403e03` (migration checkpoint in `PROJECT_STATE.md`) |
+| Repository and documentation bootstrap | VERIFIED | Public repository `goszc/ArcGL` (visibility verified public 2026-12-15; all committed content and history are treated as public); specification commit `e15bd8e`, bootstrap docs commit `6403e03` (migration checkpoint in `PROJECT_STATE.md`) |
 | Platform and driver inventory | VERIFIED | Windows 11 Pro x64 build 26300; Ryzen 7 5700X; 16 GB DDR4-3200; Intel Arc B580 12 GB; driver 32.0.101.8991; native WGL probe reports GL 4.6.0 core, Minecraft logs show GL 3.3.0 core |
 | Isolated test instance | VERIFIED | `ArcGL Lab` derived from `Everything Voxy` under the user-authorized normal Prism Launcher account; original instances untouched |
 | DSA named depth-clear defect | **CONFIRMED** (EXP-0001) | Independent native WGL probe on B580 / 32.0.101.8991; see section 3 |
@@ -51,11 +51,12 @@ claim is made until reproducible measurements are collected.
 | OpenGL observed | Vendor `Intel`; renderer `Intel(R) Arc(TM) B580 Graphics`; `4.6.0 - Build 32.0.101.8991` with native 4.6 core probe; `3.3.0 - Build 32.0.101.8991` with 3.3 core probe / Minecraft | EXP-0001 probe JSON, `docs/battlemage.md` |
 | ReBAR / PCIe link | Unknown (not reliably exposed by standard Win32/registry queries; recorded as null, never fabricated) | `docs/battlemage.md`, `reports/system_inventory.json` |
 
-Inventory caveats: the sanitized `reports/system_inventory.json` currently has
-`gl: null` and some nested tool/local path fields awaiting sanitizer fixes
-(tracked in `PROJECT_STATE.md`); raw inventory remains local and unpublished.
-GL strings listed above come from the probe and state files, not from that
-`gl` field.
+Inventory notes: the sanitized `reports/system_inventory.json` intentionally
+omits local tool paths, usernames, machine names and device instance IDs; it
+still has `gl: null` because no probe output was captured at collection time.
+Raw inventory remains local and unpublished. GL strings listed above come from
+the probe and state files, not from that `gl` field. See
+`reports/public-exposure-audit.md`.
 
 ### 2.2 Application and toolchain
 
