@@ -1,0 +1,1447 @@
+{
+  "schema": "arcgl.buffer_mdic.summary.v1",
+  "date_utc": "2026-12-15",
+  "raw_local": "reports/local/microbench/microbench_initial.json",
+  "hardware": {
+    "gpu": "Intel(R) Arc(TM) B580 Graphics",
+    "driver_version": "4.6.0 - Build 32.0.101.8991",
+    "context": "GL 4.6 core hidden WGL"
+  },
+  "methodology": {
+    "window": "hidden WGL window (never shown), PFD_DRAW_TO_WINDOW|PFD_SUPPORT_OPENGL|PFD_DOUBLEBUFFER",
+    "glLoader": "system opengl32.dll loaded from System32; wglGetProcAddress with GetProcAddress fallback",
+    "timerQueries": "GL_TIME_ELAPSED query per sample bracketing all iterations of that sample; query ids are distinct per sample; results are read only after all samples are submitted, followed by glFlush and a fence wait (glFenceSync/glClientWaitSync) outside the timed region; no glFinish in timed paths",
+    "cpuTiming": "QueryPerformanceCounter wall time around the API submission loop only; excludes glBeginQuery/glEndQuery and drain wait. Samples are queued back-to-back for delayed query retrieval, so CPU submit time includes any driver queue backpressure and is not pure call overhead for GPU-heavy workloads",
+    "gpuTiming": "GL_TIME_ELAPSED elapsed time divided by iterations per sample; for pure CPU state calls this is not meaningful GPU cost",
+    "gpuWarmup": "~300 ms compute burn with fence drains before the suites to stabilize GPU clocks",
+    "percentile": "linear interpolation between closest ranks, index = p*(n-1)",
+    "variance": "sample variance with n-1 denominator",
+    "validation": "each entry validates observable output (pixels, buffer/texel readback, GL state, dispatch output) before timing; entries failing validation have status validation_failed and are excluded from valid performance conclusions",
+    "indirectBaseInstanceTailCheck": "tail commands beyond active count use baseInstance=1 to render blue; a sanity draw with host drawcount=capacity verifies those blue tail commands actually rasterize before active-only validation expects zero blue pixels",
+    "explicitSync": "fence non-blocking poll tests use glClientWaitSync(timeout=0); explicit blocking wait test is separate and never part of any other timed hot path",
+    "exitCodes": {
+      "0": "report written (validation failures are recorded in JSON)",
+      "2": "bad arguments",
+      "3": "WGL/context creation failed",
+      "4": "software renderer rejected",
+      "5": "required GL entry points missing",
+      "6": "report output write failed"
+    }
+  },
+  "microbench_summary": {
+    "totalEntries": 142,
+    "okEntries": 117,
+    "validationFailureCount": 25,
+    "skippedCount": 0,
+    "validationFailures": [
+      "indirect_count_mapped_parameter_buffer_probe",
+      "clear_gl46core_dsa_immutable_64x64_named_unbound_default",
+      "clear_gl46core_dsa_immutable_64x64_named_unbound_otherFbo",
+      "clear_gl46core_dsa_immutable_1024x1024_named_unbound_default",
+      "clear_gl46core_dsa_immutable_1024x1024_named_unbound_otherFbo",
+      "clear_gl46core_dsa_immutable_1920x1080_named_unbound_default",
+      "clear_gl46core_dsa_immutable_1920x1080_named_unbound_otherFbo",
+      "clear_gl46core_classic_64x64_named_unbound_default",
+      "clear_gl46core_classic_64x64_named_unbound_otherFbo",
+      "clear_gl46core_classic_1024x1024_named_unbound_default",
+      "clear_gl46core_classic_1024x1024_named_unbound_otherFbo",
+      "clear_gl46core_classic_1920x1080_named_unbound_default",
+      "clear_gl46core_classic_1920x1080_named_unbound_otherFbo",
+      "clear_gl33core_dsa_immutable_64x64_named_unbound_default",
+      "clear_gl33core_dsa_immutable_64x64_named_unbound_otherFbo",
+      "clear_gl33core_dsa_immutable_1024x1024_named_unbound_default",
+      "clear_gl33core_dsa_immutable_1024x1024_named_unbound_otherFbo",
+      "clear_gl33core_dsa_immutable_1920x1080_named_unbound_default",
+      "clear_gl33core_dsa_immutable_1920x1080_named_unbound_otherFbo",
+      "clear_gl33core_classic_64x64_named_unbound_default",
+      "clear_gl33core_classic_64x64_named_unbound_otherFbo",
+      "clear_gl33core_classic_1024x1024_named_unbound_default",
+      "clear_gl33core_classic_1024x1024_named_unbound_otherFbo",
+      "clear_gl33core_classic_1920x1080_named_unbound_default",
+      "clear_gl33core_classic_1920x1080_named_unbound_otherFbo"
+    ],
+    "skipped": []
+  },
+  "buffers": {
+    "buffer_persistent_map_write_barrier_64kb": {
+      "group": "buffers",
+      "status": "ok",
+      "parameters": {
+        "sizeBytes": 65536,
+        "storageFlags": "GL_MAP_WRITE_BIT|GL_MAP_PERSISTENT_BIT|GL_MAP_COHERENT_BIT",
+        "barrier": "GL_CLIENT_MAPPED_BUFFER_BARRIER_BIT per iteration"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 11507,
+        "p95": 11584,
+        "mean": 11515.0667,
+        "stddev": 38.7546618,
+        "cv": 0.00336556122
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 0,
+        "p95": 0.52,
+        "mean": 0.173333333,
+        "stddev": 0.253734019,
+        "cv": 1.46385011
+      },
+      "derived": {
+        "bytes_per_ns_or_GBs": 5.695315894672808,
+        "median_us": 11.507
+      }
+    },
+    "buffer_map_buffer_range_write_64kb": {
+      "group": "buffers",
+      "status": "ok",
+      "parameters": {
+        "sizeBytes": 65536,
+        "mapFlags": "GL_MAP_WRITE_BIT|GL_MAP_INVALIDATE_BUFFER_BIT"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 11801,
+        "p95": 13060.1,
+        "mean": 11988.7333,
+        "stddev": 563.564481,
+        "cv": 0.0470078419
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 0,
+        "p95": 0.676,
+        "mean": 0.138666667,
+        "stddev": 0.308680757,
+        "cv": 2.22606315
+      },
+      "derived": {
+        "bytes_per_ns_or_GBs": 5.55342767562071,
+        "median_us": 11.801
+      }
+    },
+    "buffer_named_buffer_subdata_64kb": {
+      "group": "buffers",
+      "status": "ok",
+      "parameters": {
+        "sizeBytes": 65536
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 9464,
+        "p95": 28029,
+        "mean": 12520.6667,
+        "stddev": 8654.36119,
+        "cv": 0.691206101
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 0,
+        "p95": 0.832,
+        "mean": 0.173333333,
+        "stddev": 0.424578222,
+        "cv": 2.44948974
+      },
+      "derived": {
+        "bytes_per_ns_or_GBs": 6.924767540152155,
+        "median_us": 9.464
+      }
+    },
+    "buffer_storage_alloc_persistent_map_64kb": {
+      "group": "buffers",
+      "status": "ok",
+      "parameters": {
+        "sizeBytes": 65536,
+        "storageFlags": "GL_MAP_WRITE_BIT|GL_MAP_PERSISTENT_BIT|GL_MAP_COHERENT_BIT"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 9166,
+        "p95": 12138.7,
+        "mean": 9668.73333,
+        "stddev": 2004.182,
+        "cv": 0.207284856
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 0,
+        "p95": 1.144,
+        "mean": 0.312,
+        "stddev": 0.675142313,
+        "cv": 2.16391767
+      },
+      "derived": {
+        "bytes_per_ns_or_GBs": 7.149901811040803,
+        "median_us": 9.166
+      }
+    },
+    "buffer_persistent_map_write_barrier_1mb": {
+      "group": "buffers",
+      "status": "ok",
+      "parameters": {
+        "sizeBytes": 1048576,
+        "storageFlags": "GL_MAP_WRITE_BIT|GL_MAP_PERSISTENT_BIT|GL_MAP_COHERENT_BIT",
+        "barrier": "GL_CLIENT_MAPPED_BUFFER_BARRIER_BIT per iteration"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 184212.5,
+        "p95": 189427.5,
+        "mean": 185295,
+        "stddev": 3596.82725,
+        "cv": 0.0194113562
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 0,
+        "p95": 3.25,
+        "mean": 0.65,
+        "stddev": 1.34562784,
+        "cv": 2.07019668
+      },
+      "derived": {
+        "bytes_per_ns_or_GBs": 5.692208726335075,
+        "median_us": 184.2125
+      }
+    },
+    "buffer_map_buffer_range_write_1mb": {
+      "group": "buffers",
+      "status": "ok",
+      "parameters": {
+        "sizeBytes": 1048576,
+        "mapFlags": "GL_MAP_WRITE_BIT|GL_MAP_INVALIDATE_BUFFER_BIT"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 186012.5,
+        "p95": 202538.125,
+        "mean": 188659.583,
+        "stddev": 6180.75835,
+        "cv": 0.0327614333
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 0,
+        "p95": 3.25,
+        "mean": 0.433333333,
+        "stddev": 1.14356377,
+        "cv": 2.63899331
+      },
+      "derived": {
+        "bytes_per_ns_or_GBs": 5.637126537195081,
+        "median_us": 186.0125
+      }
+    },
+    "buffer_named_buffer_subdata_1mb": {
+      "group": "buffers",
+      "status": "ok",
+      "parameters": {
+        "sizeBytes": 1048576
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 151625,
+        "p95": 252281.25,
+        "mean": 172983.75,
+        "stddev": 56406.7093,
+        "cv": 0.326080972
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 3.25,
+        "p95": 3.25,
+        "mean": 2.6,
+        "stddev": 1.34562784,
+        "cv": 0.51754917
+      },
+      "derived": {
+        "bytes_per_ns_or_GBs": 6.915587798845837,
+        "median_us": 151.625
+      }
+    },
+    "buffer_storage_alloc_persistent_map_1mb": {
+      "group": "buffers",
+      "status": "ok",
+      "parameters": {
+        "sizeBytes": 1048576,
+        "storageFlags": "GL_MAP_WRITE_BIT|GL_MAP_PERSISTENT_BIT|GL_MAP_COHERENT_BIT"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 6200,
+        "p95": 8048.125,
+        "mean": 6313.75,
+        "stddev": 1241.32076,
+        "cv": 0.196605941
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 3.25,
+        "p95": 3.25,
+        "mean": 2.16666667,
+        "stddev": 1.58583762,
+        "cv": 0.731925055
+      },
+      "derived": {
+        "bytes_per_ns_or_GBs": 169.12516129032258,
+        "median_us": 6.2
+      }
+    },
+    "buffer_persistent_map_write_barrier_16mb": {
+      "group": "buffers",
+      "status": "ok",
+      "parameters": {
+        "sizeBytes": 16777216,
+        "storageFlags": "GL_MAP_WRITE_BIT|GL_MAP_PERSISTENT_BIT|GL_MAP_COHERENT_BIT",
+        "barrier": "GL_CLIENT_MAPPED_BUFFER_BARRIER_BIT per iteration"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 2972050,
+        "p95": 3087690,
+        "mean": 2988160,
+        "stddev": 50547.8211,
+        "cv": 0.0169160356
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 26,
+        "p95": 33.8,
+        "mean": 24.2666667,
+        "stddev": 11.9011804,
+        "cv": 0.490433259
+      },
+      "derived": {
+        "bytes_per_ns_or_GBs": 5.64499789707441,
+        "median_us": 2972.05
+      }
+    },
+    "buffer_map_buffer_range_write_16mb": {
+      "group": "buffers",
+      "status": "ok",
+      "parameters": {
+        "sizeBytes": 16777216,
+        "mapFlags": "GL_MAP_WRITE_BIT|GL_MAP_INVALIDATE_BUFFER_BIT"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 2994150,
+        "p95": 3157700,
+        "mean": 3019296.67,
+        "stddev": 69315.1485,
+        "cv": 0.0229573825
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 26,
+        "p95": 33.8,
+        "mean": 26,
+        "stddev": 9.8270763,
+        "cv": 0.377964473
+      },
+      "derived": {
+        "bytes_per_ns_or_GBs": 5.6033318304026185,
+        "median_us": 2994.15
+      }
+    },
+    "buffer_named_buffer_subdata_16mb": {
+      "group": "buffers",
+      "status": "ok",
+      "parameters": {
+        "sizeBytes": 16777216
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 3157000,
+        "p95": 3655650,
+        "mean": 3216750,
+        "stddev": 197524.677,
+        "cv": 0.0614050444
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 26,
+        "p95": 26,
+        "mean": 22.5333333,
+        "stddev": 9.14851016,
+        "cv": 0.405998971
+      },
+      "derived": {
+        "bytes_per_ns_or_GBs": 5.314290782388343,
+        "median_us": 3157.0
+      }
+    },
+    "buffer_storage_alloc_persistent_map_16mb": {
+      "group": "buffers",
+      "status": "ok",
+      "parameters": {
+        "sizeBytes": 16777216,
+        "storageFlags": "GL_MAP_WRITE_BIT|GL_MAP_PERSISTENT_BIT|GL_MAP_COHERENT_BIT"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 11550,
+        "p95": 22515,
+        "mean": 13503.3333,
+        "stddev": 6406.4272,
+        "cv": 0.474433019
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 26,
+        "p95": 26,
+        "mean": 22.5333333,
+        "stddev": 9.14851016,
+        "cv": 0.405998971
+      },
+      "derived": {
+        "bytes_per_ns_or_GBs": 1452.5728138528139,
+        "median_us": 11.55
+      }
+    }
+  },
+  "indirect": {
+    "glDrawElementsIndirect_q4096": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "quadsPerCommand": 4096,
+        "indicesPerCommand": 24576,
+        "activeCommands": 1,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage persistent coherent mapped"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 20,
+        "p95": 485,
+        "mean": 122,
+        "stddev": 381.335997,
+        "cv": 3.1257049
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 1284.4,
+        "p95": 1353.56,
+        "mean": 1300,
+        "stddev": 56.2465999,
+        "cv": 0.0432666153
+      }
+    },
+    "glDrawElementsIndirect_fullscreen_q262144": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "quadsPerCommand": 262144,
+        "indicesPerCommand": 1572864,
+        "activeCommands": 1,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage persistent coherent mapped"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 33.3333333,
+        "p95": 253.333333,
+        "mean": 77.7777778,
+        "stddev": 190.931994,
+        "cv": 2.45483993
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 71552,
+        "p95": 72063.3333,
+        "mean": 71650.2222,
+        "stddev": 243.960271,
+        "cv": 0.00340487808
+      }
+    },
+    "glMultiDrawElementsIndirect_c1024_q256_active1024": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "host drawcount argument",
+        "commandsCapacity": 1024,
+        "quadsPerCommand": 256,
+        "activeCommands": 1024,
+        "indicesPerCommand": 1536,
+        "totalIndicesActive": 1572864,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 33.3333333,
+        "p95": 360,
+        "mean": 95.5555556,
+        "stddev": 242.953607,
+        "cv": 2.54253774
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 69992,
+        "p95": 70666.2667,
+        "mean": 70049.7778,
+        "stddev": 451.649721,
+        "cv": 0.00644755395
+      }
+    },
+    "glMultiDrawElementsIndirect_c1024_q256_active512": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "host drawcount argument",
+        "commandsCapacity": 1024,
+        "quadsPerCommand": 256,
+        "activeCommands": 512,
+        "indicesPerCommand": 1536,
+        "totalIndicesActive": 786432,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 0,
+        "p95": 213.333333,
+        "mean": 55.5555556,
+        "stddev": 160.686359,
+        "cv": 2.89235445
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 35048,
+        "p95": 35526.4,
+        "mean": 35117.3333,
+        "stddev": 268.526845,
+        "cv": 0.00764656139
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_preloaded_count_c1024_q256_active1024": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "pre-uploaded count buffer (glBufferStorage immutable + glBufferSubData; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 1024,
+        "commandsCapacity": 1024,
+        "quadsPerCommand": 256,
+        "activeCommands": 1024,
+        "indicesPerCommand": 1536,
+        "totalIndicesActive": 1572864,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 2666.66667,
+        "p95": 57503.3333,
+        "mean": 12844.4444,
+        "stddev": 34652.9865,
+        "cv": 2.69789687
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 70026.6667,
+        "p95": 70674.9333,
+        "mean": 70035.9111,
+        "stddev": 456.479966,
+        "cv": 0.00651779864
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_preloaded_count_c1024_q256_active512": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "pre-uploaded count buffer (glBufferStorage immutable + glBufferSubData; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 1024,
+        "commandsCapacity": 1024,
+        "quadsPerCommand": 256,
+        "activeCommands": 512,
+        "indicesPerCommand": 1536,
+        "totalIndicesActive": 786432,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 1566.66667,
+        "p95": 12766.6667,
+        "mean": 3164.44444,
+        "stddev": 3942.87516,
+        "cv": 1.24599285
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 34926.6667,
+        "p95": 35580.1333,
+        "mean": 35031.8222,
+        "stddev": 290.446341,
+        "cv": 0.00829092873
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_preloaded_count_c1024_q256_active64": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "pre-uploaded count buffer (glBufferStorage immutable + glBufferSubData; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 1024,
+        "commandsCapacity": 1024,
+        "quadsPerCommand": 256,
+        "activeCommands": 64,
+        "indicesPerCommand": 1536,
+        "totalIndicesActive": 98304,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 780,
+        "p95": 23242,
+        "mean": 5232.66667,
+        "stddev": 14853.576,
+        "cv": 2.83862454
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 4643.6,
+        "p95": 4789.2,
+        "mean": 4640.13333,
+        "stddev": 85.4145744,
+        "cv": 0.0184077845
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_preloaded_count_c1024_q256_active0": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "pre-uploaded count buffer (glBufferStorage immutable + glBufferSubData; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 1024,
+        "commandsCapacity": 1024,
+        "quadsPerCommand": 256,
+        "activeCommands": 0,
+        "indicesPerCommand": 1536,
+        "totalIndicesActive": 0,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 570,
+        "p95": 2211,
+        "mean": 928.666667,
+        "stddev": 1190.32929,
+        "cv": 1.28176161
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 10.4,
+        "p95": 149.24,
+        "mean": 36.0533333,
+        "stddev": 82.3240797,
+        "cv": 2.28339718
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_gpu_generated_count_c1024_q256_active1024": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "GPU compute shader -> SSBO count buffer (written before timing; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 1024,
+        "countBarrier": "GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT",
+        "commandsCapacity": 1024,
+        "quadsPerCommand": 256,
+        "activeCommands": 1024,
+        "indicesPerCommand": 1536,
+        "totalIndicesActive": 1572864,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 2366.66667,
+        "p95": 64363.3333,
+        "mean": 14508.8889,
+        "stddev": 42163.2155,
+        "cv": 2.90602649
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 70165.3333,
+        "p95": 96470.4,
+        "mean": 73881.6,
+        "stddev": 10133.1422,
+        "cv": 0.137153801
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_gpu_generated_count_c1024_q256_active512": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "GPU compute shader -> SSBO count buffer (written before timing; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 1024,
+        "countBarrier": "GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT",
+        "commandsCapacity": 1024,
+        "quadsPerCommand": 256,
+        "activeCommands": 512,
+        "indicesPerCommand": 1536,
+        "totalIndicesActive": 786432,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 1966.66667,
+        "p95": 7980,
+        "mean": 3146.66667,
+        "stddev": 4331.97415,
+        "cv": 1.3766867
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 35134.6667,
+        "p95": 35535.0667,
+        "mean": 35139.2889,
+        "stddev": 293.679392,
+        "cv": 0.00835757925
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_gpu_generated_count_c1024_q256_active64": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "GPU compute shader -> SSBO count buffer (written before timing; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 1024,
+        "countBarrier": "GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT",
+        "commandsCapacity": 1024,
+        "quadsPerCommand": 256,
+        "activeCommands": 64,
+        "indicesPerCommand": 1536,
+        "totalIndicesActive": 98304,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 1030,
+        "p95": 17748,
+        "mean": 4417.33333,
+        "stddev": 11476.4395,
+        "cv": 2.59804698
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 4570.8,
+        "p95": 4675.84,
+        "mean": 4577.38667,
+        "stddev": 69.1666091,
+        "cv": 0.0151105017
+      }
+    },
+    "gpu_count_compute_barrier_mdi_count_arb_c1024_q256_active1024": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "GPU compute shader each iteration into unmapped SSBO count buffer",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 1024,
+        "perIterationCalls": "glUseProgram(count), glDispatchCompute(1,1,1), glMemoryBarrier(command|shader_storage|buffer_update), glUseProgram(draw), MDI Count",
+        "commandsCapacity": 1024,
+        "quadsPerCommand": 256,
+        "activeCommands": 1024,
+        "indicesPerCommand": 1536,
+        "totalIndicesActive": 1572864,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 7966.66667,
+        "p95": 22413.3333,
+        "mean": 11075.5556,
+        "stddev": 8084.65592,
+        "cv": 0.729954889
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 72366.6667,
+        "p95": 72699.4667,
+        "mean": 72340.0889,
+        "stddev": 264.976293,
+        "cv": 0.00366292463
+      }
+    },
+    "glMultiDrawElementsIndirect_c16384_q16_active16384": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "host drawcount argument",
+        "commandsCapacity": 16384,
+        "quadsPerCommand": 16,
+        "activeCommands": 16384,
+        "indicesPerCommand": 96,
+        "totalIndicesActive": 1572864,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 66.6666667,
+        "p95": 333.333333,
+        "mean": 115.555556,
+        "stddev": 191.844293,
+        "cv": 1.660191
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 79144,
+        "p95": 79326,
+        "mean": 79171.7333,
+        "stddev": 129.84308,
+        "cv": 0.00164001815
+      }
+    },
+    "glMultiDrawElementsIndirect_c16384_q16_active8192": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "host drawcount argument",
+        "commandsCapacity": 16384,
+        "quadsPerCommand": 16,
+        "activeCommands": 8192,
+        "indicesPerCommand": 96,
+        "totalIndicesActive": 786432,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 33.3333333,
+        "p95": 880,
+        "mean": 195.555556,
+        "stddev": 568.60546,
+        "cv": 2.90764156
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 39589.3333,
+        "p95": 48807.2,
+        "mean": 41501.7778,
+        "stddev": 6857.30185,
+        "cv": 0.165229111
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_preloaded_count_c16384_q16_active16384": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "pre-uploaded count buffer (glBufferStorage immutable + glBufferSubData; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 16384,
+        "commandsCapacity": 16384,
+        "quadsPerCommand": 16,
+        "activeCommands": 16384,
+        "indicesPerCommand": 96,
+        "totalIndicesActive": 1572864,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 2100,
+        "p95": 50643.3333,
+        "mean": 11862.2222,
+        "stddev": 34188.2461,
+        "cv": 2.88211141
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 79161.3333,
+        "p95": 89297.8667,
+        "mean": 81370.7556,
+        "stddev": 8457.15409,
+        "cv": 0.103933582
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_preloaded_count_c16384_q16_active8192": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "pre-uploaded count buffer (glBufferStorage immutable + glBufferSubData; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 16384,
+        "commandsCapacity": 16384,
+        "quadsPerCommand": 16,
+        "activeCommands": 8192,
+        "indicesPerCommand": 96,
+        "totalIndicesActive": 786432,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 3033.33333,
+        "p95": 14113.3333,
+        "mean": 5260,
+        "stddev": 7326.75246,
+        "cv": 1.39291872
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 39589.3333,
+        "p95": 39807.7333,
+        "mean": 39626.3111,
+        "stddev": 163.50484,
+        "cv": 0.00412616859
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_preloaded_count_c16384_q16_active64": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "pre-uploaded count buffer (glBufferStorage immutable + glBufferSubData; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 16384,
+        "commandsCapacity": 16384,
+        "quadsPerCommand": 16,
+        "activeCommands": 64,
+        "indicesPerCommand": 96,
+        "totalIndicesActive": 6144,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 660,
+        "p95": 15094,
+        "mean": 3591.33333,
+        "stddev": 10737.1597,
+        "cv": 2.98974188
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 327.6,
+        "p95": 400.4,
+        "mean": 342.506667,
+        "stddev": 56.5843929,
+        "cv": 0.165206691
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_preloaded_count_c16384_q16_active0": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "pre-uploaded count buffer (glBufferStorage immutable + glBufferSubData; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 16384,
+        "commandsCapacity": 16384,
+        "quadsPerCommand": 16,
+        "activeCommands": 0,
+        "indicesPerCommand": 96,
+        "totalIndicesActive": 0,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 660,
+        "p95": 2180,
+        "mean": 966,
+        "stddev": 1116.38959,
+        "cv": 1.1556828
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 10.4,
+        "p95": 163.8,
+        "mean": 40.2133333,
+        "stddev": 100.610578,
+        "cv": 2.50192087
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_gpu_generated_count_c16384_q16_active16384": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "GPU compute shader -> SSBO count buffer (written before timing; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 16384,
+        "countBarrier": "GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT",
+        "commandsCapacity": 16384,
+        "quadsPerCommand": 16,
+        "activeCommands": 16384,
+        "indicesPerCommand": 96,
+        "totalIndicesActive": 1572864,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 2100,
+        "p95": 50733.3333,
+        "mean": 11868.8889,
+        "stddev": 34331.062,
+        "cv": 2.89252535
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 79161.3333,
+        "p95": 98165.6,
+        "mean": 83337.5111,
+        "stddev": 16078.826,
+        "cv": 0.192936239
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_gpu_generated_count_c16384_q16_active8192": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "GPU compute shader -> SSBO count buffer (written before timing; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 16384,
+        "countBarrier": "GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT",
+        "commandsCapacity": 16384,
+        "quadsPerCommand": 16,
+        "activeCommands": 8192,
+        "indicesPerCommand": 96,
+        "totalIndicesActive": 786432,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 2133.33333,
+        "p95": 9576.66667,
+        "mean": 3513.33333,
+        "stddev": 3686.11294,
+        "cv": 1.04917825
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 39606.6667,
+        "p95": 39785.2,
+        "mean": 39628.6222,
+        "stddev": 149.605082,
+        "cv": 0.00377517746
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_gpu_generated_count_c16384_q16_active64": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "GPU compute shader -> SSBO count buffer (written before timing; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 16384,
+        "countBarrier": "GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT",
+        "commandsCapacity": 16384,
+        "quadsPerCommand": 16,
+        "activeCommands": 64,
+        "indicesPerCommand": 96,
+        "totalIndicesActive": 6144,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 1640,
+        "p95": 19559,
+        "mean": 4965.33333,
+        "stddev": 11384.5634,
+        "cv": 2.29280949
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 327.6,
+        "p95": 397.8,
+        "mean": 343.893333,
+        "stddev": 50.6401234,
+        "cv": 0.147255322
+      }
+    },
+    "gpu_count_compute_barrier_mdi_count_arb_c16384_q16_active16384": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "GPU compute shader each iteration into unmapped SSBO count buffer",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 16384,
+        "perIterationCalls": "glUseProgram(count), glDispatchCompute(1,1,1), glMemoryBarrier(command|shader_storage|buffer_update), glUseProgram(draw), MDI Count",
+        "commandsCapacity": 16384,
+        "quadsPerCommand": 16,
+        "activeCommands": 16384,
+        "indicesPerCommand": 96,
+        "totalIndicesActive": 1572864,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 5933.33333,
+        "p95": 78493.3333,
+        "mean": 20148.8889,
+        "stddev": 49235.3368,
+        "cv": 2.44357578
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 81518.6667,
+        "p95": 81707.6,
+        "mean": 81559.1111,
+        "stddev": 121.804075,
+        "cv": 0.00149344535
+      }
+    },
+    "glMultiDrawElementsIndirect_c65536_q4_active65536": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "host drawcount argument",
+        "commandsCapacity": 65536,
+        "quadsPerCommand": 4,
+        "activeCommands": 65536,
+        "indicesPerCommand": 24,
+        "totalIndicesActive": 1572864,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 33.3333333,
+        "p95": 340,
+        "mean": 100,
+        "stddev": 222.895805,
+        "cv": 2.22895805
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 315813.333,
+        "p95": 361211.067,
+        "mean": 324602.489,
+        "stddev": 20755.2261,
+        "cv": 0.0639404404
+      }
+    },
+    "glMultiDrawElementsIndirect_c65536_q4_active32768": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "host drawcount argument",
+        "commandsCapacity": 65536,
+        "quadsPerCommand": 4,
+        "activeCommands": 32768,
+        "indicesPerCommand": 24,
+        "totalIndicesActive": 786432,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 0,
+        "p95": 750,
+        "mean": 168.888889,
+        "stddev": 580.977101,
+        "cv": 3.43999599
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 157924,
+        "p95": 197111.2,
+        "mean": 164127.022,
+        "stddev": 17623.1637,
+        "cv": 0.10737515
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_preloaded_count_c65536_q4_active65536": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "pre-uploaded count buffer (glBufferStorage immutable + glBufferSubData; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 65536,
+        "commandsCapacity": 65536,
+        "quadsPerCommand": 4,
+        "activeCommands": 65536,
+        "indicesPerCommand": 24,
+        "totalIndicesActive": 1572864,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 2966.66667,
+        "p95": 89743.3333,
+        "mean": 19348.8889,
+        "stddev": 55293.6545,
+        "cv": 2.8577173
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 315848,
+        "p95": 343621.2,
+        "mean": 320112,
+        "stddev": 11075.1474,
+        "cv": 0.0345977266
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_preloaded_count_c65536_q4_active32768": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "pre-uploaded count buffer (glBufferStorage immutable + glBufferSubData; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 65536,
+        "commandsCapacity": 65536,
+        "quadsPerCommand": 4,
+        "activeCommands": 32768,
+        "indicesPerCommand": 24,
+        "totalIndicesActive": 786432,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 3433.33333,
+        "p95": 19383.3333,
+        "mean": 7146.66667,
+        "stddev": 7195.56521,
+        "cv": 1.00684215
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 157941.333,
+        "p95": 166734.533,
+        "mean": 159655.022,
+        "stddev": 5994.01843,
+        "cv": 0.0375435633
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_preloaded_count_c65536_q4_active64": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "pre-uploaded count buffer (glBufferStorage immutable + glBufferSubData; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 65536,
+        "commandsCapacity": 65536,
+        "quadsPerCommand": 4,
+        "activeCommands": 64,
+        "indicesPerCommand": 24,
+        "totalIndicesActive": 1536,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 2260,
+        "p95": 31245,
+        "mean": 8046,
+        "stddev": 20940.5273,
+        "cv": 2.60260095
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 322.4,
+        "p95": 352.04,
+        "mean": 326.906667,
+        "stddev": 26.2120874,
+        "cv": 0.0801821744
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_preloaded_count_c65536_q4_active0": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "pre-uploaded count buffer (glBufferStorage immutable + glBufferSubData; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 65536,
+        "commandsCapacity": 65536,
+        "quadsPerCommand": 4,
+        "activeCommands": 0,
+        "indicesPerCommand": 24,
+        "totalIndicesActive": 0,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 570,
+        "p95": 1835,
+        "mean": 830,
+        "stddev": 898.077311,
+        "cv": 1.08202086
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 10.4,
+        "p95": 185.64,
+        "mean": 45.4133333,
+        "stddev": 119.154533,
+        "cv": 2.62377861
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_gpu_generated_count_c65536_q4_active65536": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "GPU compute shader -> SSBO count buffer (written before timing; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 65536,
+        "countBarrier": "GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT",
+        "commandsCapacity": 65536,
+        "quadsPerCommand": 4,
+        "activeCommands": 65536,
+        "indicesPerCommand": 24,
+        "totalIndicesActive": 1572864,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 2000,
+        "p95": 60960,
+        "mean": 12855.5556,
+        "stddev": 35050.0383,
+        "cv": 2.72645069
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 315848,
+        "p95": 338164.667,
+        "mean": 320763.733,
+        "stddev": 18928.6347,
+        "cv": 0.0590111435
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_gpu_generated_count_c65536_q4_active32768": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "GPU compute shader -> SSBO count buffer (written before timing; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 65536,
+        "countBarrier": "GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT",
+        "commandsCapacity": 65536,
+        "quadsPerCommand": 4,
+        "activeCommands": 32768,
+        "indicesPerCommand": 24,
+        "totalIndicesActive": 786432,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 2900,
+        "p95": 13953.3333,
+        "mean": 4702.22222,
+        "stddev": 5513.19437,
+        "cv": 1.17246572
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 157924,
+        "p95": 168639.467,
+        "mean": 160282.489,
+        "stddev": 9005.35234,
+        "cv": 0.0561842557
+      }
+    },
+    "glMultiDrawElementsIndirectCountARB_gpu_generated_count_c65536_q4_active64": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "GPU compute shader -> SSBO count buffer (written before timing; unmapped at draw time)",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 65536,
+        "countBarrier": "GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT",
+        "commandsCapacity": 65536,
+        "quadsPerCommand": 4,
+        "activeCommands": 64,
+        "indicesPerCommand": 24,
+        "totalIndicesActive": 1536,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 840,
+        "p95": 4793,
+        "mean": 1561.33333,
+        "stddev": 1599.10183,
+        "cv": 1.0241899
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 322.4,
+        "p95": 352.04,
+        "mean": 326.906667,
+        "stddev": 26.2120874,
+        "cv": 0.0801821744
+      }
+    },
+    "gpu_count_compute_barrier_mdi_count_arb_c65536_q4_active65536": {
+      "group": "indirect",
+      "status": "ok",
+      "parameters": {
+        "drawcountSource": "GPU compute shader each iteration into unmapped SSBO count buffer",
+        "parameterBuffer": "GL_PARAMETER_BUFFER",
+        "maxDrawCountArgument": 65536,
+        "perIterationCalls": "glUseProgram(count), glDispatchCompute(1,1,1), glMemoryBarrier(command|shader_storage|buffer_update), glUseProgram(draw), MDI Count",
+        "commandsCapacity": 65536,
+        "quadsPerCommand": 4,
+        "activeCommands": 65536,
+        "indicesPerCommand": 24,
+        "totalIndicesActive": 1572864,
+        "commandStrideBytes": 20,
+        "commandBuffer": "glBufferStorage(MAP_WRITE|MAP_PERSISTENT|MAP_COHERENT) + glMapBufferRange persistent",
+        "framebuffer": "1024x1024 RGBA8 offscreen FBO",
+        "mesh": "indexed 2x2-pixel quads, 6 indices/quad, gl_VertexID generated positions"
+      },
+      "cpuSubmitNsPerIter": {
+        "median": 6000,
+        "p95": 91100,
+        "mean": 22260,
+        "stddev": 56936.6526,
+        "cv": 2.55780111
+      },
+      "gpuElapsedNsPerIter": {
+        "median": 317928,
+        "p95": 344479.2,
+        "mean": 322460.089,
+        "stddev": 10139.1616,
+        "cv": 0.031443152
+      }
+    }
+  },
+  "voxy_buffer_extrapolation": {
+    "note": "linear extrapolation of measured 1 MB persistent-mapped coherent memset+barrier throughput (5.691 GB/s) and 16 MB glNamedBufferSubData throughput (5.315 GB/s); NOT a measurement of Voxy per-frame CPU uploads (Voxy uses GPU command generation/persistent mapped buffers)",
+    "buffers": {
+      "drawCallBuffer": {
+        "bytes": 12000000,
+        "persistent_map_estimate_ms_at_5_691_GBs": 2.109,
+        "named_buffer_subdata_estimate_ms_at_5_315_GBs": 2.258
+      },
+      "drawCountCallBuffer": {
+        "bytes": 1024,
+        "persistent_map_estimate_ms_at_5_691_GBs": 0.0,
+        "named_buffer_subdata_estimate_ms_at_5_315_GBs": 0.0
+      },
+      "positionScratchBuffer": {
+        "bytes": 3200000,
+        "persistent_map_estimate_ms_at_5_691_GBs": 0.562,
+        "named_buffer_subdata_estimate_ms_at_5_315_GBs": 0.602
+      },
+      "indirectLookupBuffer": {
+        "bytes": 800004,
+        "persistent_map_estimate_ms_at_5_691_GBs": 0.141,
+        "named_buffer_subdata_estimate_ms_at_5_315_GBs": 0.151
+      },
+      "visibilityBuffer": {
+        "bytes": 4194304,
+        "persistent_map_estimate_ms_at_5_691_GBs": 0.737,
+        "named_buffer_subdata_estimate_ms_at_5_315_GBs": 0.789
+      }
+    }
+  },
+  "headless_groups": {
+    "baseline_native_headless": {
+      "runs": 5,
+      "avg_fps_mean": 132.92375629360194,
+      "avg_fps_sd": 3.737943230695132,
+      "low_1pct_mean": 92.98962521332922,
+      "low_0_1pct_mean": 86.48735680587545,
+      "frame_avg_ms_mean": 7.528835454941317,
+      "frame_p99_ms_mean": 10.305058600000002,
+      "gpu_avg_ms_mean": 6.5373847219286345,
+      "gpu_avg_ms_sd": 0.1387122327157376,
+      "gpu_p95_ms_mean": 7.912700119999999
+    },
+    "workaround_headless_noiris": {
+      "runs": 5,
+      "avg_fps_mean": 143.3689443511933,
+      "avg_fps_sd": 5.784273231626289,
+      "low_1pct_mean": 110.23196248320342,
+      "low_0_1pct_mean": 104.21577182095783,
+      "frame_avg_ms_mean": 6.9864290285671675,
+      "frame_p99_ms_mean": 8.7879004,
+      "gpu_avg_ms_mean": 6.08202745515757,
+      "gpu_avg_ms_sd": 0.20233052899269258,
+      "gpu_p95_ms_mean": 7.082187319999999
+    }
+  }
+}
