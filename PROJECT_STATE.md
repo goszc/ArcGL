@@ -4,12 +4,12 @@ _Last updated: 2026-12-15 (UTC) — migration checkpoint under Operational Engin
 
 ## Active branch and commits
 - Integration branch: `develop`
-- Latest `develop` SHA: `2a80b22` — merge of PR #15 (`feat/headless-diagnostics-harness`), includes commits through `8111e38`.
+- Latest `develop` SHA: `015cbfb` — merge of PR #16 (`docs: performance, buffer-transfer and indirect-draw report`), includes PR #15 and commits through `d88d46b`.
 - Hardware-validated code SHA (MSVC Release artifact): `6b32d94d5e71f95eef5c8c0f9a2fdcd96c2025cf` (CI run 49614802745: MSVC Debug, MSVC Release, Fabric mod all SUCCESS; CodeQL C/C++ remained pending/slow on private repo at handoff — not a required release gate).
 - `main` SHA: `e15bd8e` (`docs: add ArcGL project specification`); promote `develop` to `main` via PR when v0.0.1 documentation/release checklist is complete.
 - PR: https://github.com/goszc/ArcGL/pull/15 (MERGED 2026-12-15T18:33:33Z; self-review validation comment `#issuecomment-7745571724`).
 - Issues: #1–#14 (tracking); no closures yet pending final acceptance criteria.
-- Repository: https://github.com/goszc/ArcGL (private, personal account `goszc`, verified `User`)
+- Repository: https://github.com/goszc/ArcGL (**PUBLIC** at 2026-12-15 review; do not treat content as private; do not change visibility without owner approval)
 - Remote `origin`: https://github.com/goszc/ArcGL.git
 
 ## Hardware and software (current)
