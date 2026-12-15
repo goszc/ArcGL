@@ -455,7 +455,13 @@ def update_instance_cfg_text(
     current_value = qsettings_unquote(jvm_raw)
     new_tokens = [tok for tok in split_command_line_tokens(current_value) if not tok.startswith(LIBNAME_PREFIX)]
     if libname_dll:
-        new_tokens.append(LIBNAME_PREFIX + libname_dll)
+        # Callers may pass either the raw DLL path or a full -D... argument
+        # (variant_def["jvm_libname_arg"]). Normalize so the prefix is emitted
+        # exactly once.
+        raw_dll = libname_dll[len(LIBNAME_PREFIX):] if libname_dll.startswith(LIBNAME_PREFIX) else libname_dll
+        if not raw_dll.strip():
+            raise UsageError("libname DLL path must not be empty")
+        new_tokens.append(LIBNAME_PREFIX + raw_dll)
     new_value = join_command_line_tokens(new_tokens)
     new_jvm_line = "JvmArgs=" + qsettings_quote(new_value)
     if jvm_index >= 0:
