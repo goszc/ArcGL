@@ -14,6 +14,8 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -35,9 +37,13 @@ constexpr GLenum kFloat = 0x1406;
 constexpr GLenum kScissorTest = 0x0C11;
 constexpr GLenum kDepth24Stencil8 = 0x88F0;
 constexpr GLenum kDepthStencilAttachment = 0x821A;
+constexpr GLenum kDepthStencil = 0x84F9;
+constexpr GLenum kStencil = 0x1802;
 constexpr GLenum kStencilIndex = 0x1901;
 constexpr GLenum kUnsignedByte = 0x1401;
 constexpr GLenum kInvalidEnum = 0x0500;
+constexpr GLenum kInvalidValue = 0x0501;
+constexpr GLenum kInvalidOperation = 0x0502;
 constexpr int kSkipReturnCode = 77;
 
 int g_failures = 0;
@@ -57,6 +63,8 @@ struct Api {
     PfnIsFramebuffer isFramebuffer = nullptr;
     PfnBindFramebuffer bindFramebuffer = nullptr;
     PfnClearBufferfv clearBufferfv = nullptr;
+    PfnClearBufferiv clearBufferiv = nullptr;
+    PfnClearBufferfi clearBufferfi = nullptr;
     void (APIENTRY* createTextures)(GLenum, GLsizei, GLuint*) = nullptr;
     void (APIENTRY* textureStorage2D)(GLuint, GLsizei, GLenum, GLsizei, GLsizei) = nullptr;
     void (APIENTRY* textureParameteri)(GLuint, GLenum, GLint) = nullptr;
@@ -291,6 +299,8 @@ bool loadApi(const Context& ctx, Api& api) {
     api.isFramebuffer = loadProc<PfnIsFramebuffer>(ctx, "glIsFramebuffer");
     api.bindFramebuffer = loadProc<PfnBindFramebuffer>(ctx, "glBindFramebuffer");
     api.clearBufferfv = loadProc<PfnClearBufferfv>(ctx, "glClearBufferfv");
+    api.clearBufferiv = loadProc<PfnClearBufferiv>(ctx, "glClearBufferiv");
+    api.clearBufferfi = loadProc<PfnClearBufferfi>(ctx, "glClearBufferfi");
     api.createTextures = loadProc<decltype(api.createTextures)>(ctx, "glCreateTextures");
     api.textureStorage2D = loadProc<decltype(api.textureStorage2D)>(ctx, "glTextureStorage2D");
     api.textureParameteri = loadProc<decltype(api.textureParameteri)>(ctx, "glTextureParameteri");
@@ -310,16 +320,85 @@ bool loadApi(const Context& ctx, Api& api) {
     api.disable = loadProc<decltype(api.disable)>(ctx, "glDisable");
     api.scissor = loadProc<decltype(api.scissor)>(ctx, "glScissor");
     return api.getString && api.getIntegerv && api.isFramebuffer && api.bindFramebuffer &&
-           api.clearBufferfv && api.createTextures && api.textureStorage2D && api.textureParameteri &&
-           api.createFramebuffers && api.deleteFramebuffers && api.deleteTextures &&
-           api.namedFramebufferTexture && api.checkNamedFramebufferStatus && api.bindTexture &&
-           api.finish && api.getError && api.depthMask && api.enable && api.disable && api.scissor &&
+           api.clearBufferfv && api.clearBufferiv && api.clearBufferfi && api.createTextures &&
+           api.textureStorage2D && api.textureParameteri && api.createFramebuffers &&
+           api.deleteFramebuffers && api.deleteTextures && api.namedFramebufferTexture &&
+           api.checkNamedFramebufferStatus && api.bindTexture && api.finish && api.getError &&
+           api.depthMask && api.enable && api.disable && api.scissor &&
            (api.getTextureImage || api.getTexImage);
 }
+
+bool createDepthStencilTarget(const Api& api, int width, int height, Target& target) {
+    api.createTextures(kTexture2D, 1, &target.texture);
+    api.textureParameteri(target.texture, kTextureMinFilter, kNearest);
+    api.textureParameteri(target.texture, kTextureMagFilter, kNearest);
+    api.textureStorage2D(target.texture, 1, kDepth24Stencil8, width, height);
+    api.createFramebuffers(1, &target.fbo);
+    api.namedFramebufferTexture(target.fbo, kDepthStencilAttachment, target.texture, 0);
+    const GLenum status = api.checkNamedFramebufferStatus(target.fbo, kGlFramebuffer);
+    target.width = width;
+    target.height = height;
+    return status == kFramebufferComplete && drainErrors(api) == kGlNoError;
+}
+
+bool readStencil(const Api& api, const Target& target, std::vector<std::uint8_t>& values) {
+    values.assign(static_cast<size_t>(target.width) * static_cast<size_t>(target.height), 0xEE);
+    if (api.getTextureImage) {
+        api.getTextureImage(target.texture, 0, kStencilIndex, kUnsignedByte,
+                            static_cast<GLsizei>(values.size()), values.data());
+    } else {
+        api.bindTexture(kTexture2D, target.texture);
+        api.getTexImage(kTexture2D, 0, kStencilIndex, kUnsignedByte, values.data());
+        api.bindTexture(kTexture2D, 0);
+    }
+    return api.getError() == kGlNoError;
+}
+
+size_t countByte(const std::vector<std::uint8_t>& values, std::uint8_t expected) {
+    size_t count = 0;
+    for (std::uint8_t v : values) {
+        if (v == expected) ++count;
+    }
+    return count;
+}
+
+std::string readTextFile(const std::wstring& path) {
+    std::ifstream file(std::filesystem::path(path), std::ios::binary);
+    if (!file.is_open()) return {};
+    std::ostringstream buffer;
+    buffer << file.rdbuf();
+    return buffer.str();
+}
+
+bool parseCounter(const std::string& json, const char* name, unsigned long long& value) {
+    const std::string key = std::string("\"") + name + "\": ";
+    const size_t pos = json.find(key);
+    if (pos == std::string::npos) return false;
+    size_t i = pos + key.size();
+    while (i < json.size() && (json[i] == ' ' || json[i] == '\t')) ++i;
+    if (i >= json.size() || json[i] < '0' || json[i] > '9') return false;
+    value = std::strtoull(json.c_str() + i, nullptr, 10);
+    return true;
+}
+
+struct ExpectedCounts {
+    unsigned long long calls = 0;
+    unsigned long long repaired = 0;
+    unsigned long long passthrough = 0;
+    unsigned long long unsupported_buffer = 0;
+    unsigned long long invalid_argument = 0;
+    unsigned long long unverified_profile = 0;
+    unsigned long long unverified_operation = 0;
+    unsigned long long zero_target = 0;
+    unsigned long long invalid_target = 0;
+    unsigned long long already_bound = 0;
+    unsigned long long incomplete_framebuffer = 0;
+};
 
 }  // namespace
 
 int main(int argc, char** argv) {
+    const bool auto_scope_test = argc > 1 && std::strcmp(argv[1], "--auto-scope") == 0;
     const bool safe_mode_test = argc > 1 && std::strcmp(argv[1], "--safe-mode") == 0;
 
     const std::wstring dir = exeDirectory();
@@ -328,7 +407,18 @@ int main(int argc, char** argv) {
     ensureEnvironmentDefault(L"ARCGL_CONFIG", missing_cfg);
     ensureEnvironmentDefault(L"ARCGL_LOG_FILE", L"off");
     if (!safe_mode_test) {
-        ensureEnvironmentDefault(L"ARCGL_FRAMEBUFFER_CLEAR_WORKAROUND", L"on");
+        SetEnvironmentVariableW(L"ARCGL_SAFE_MODE", L"0");
+        SetEnvironmentVariableW(L"ARCGL_FRAMEBUFFER_CLEAR_WORKAROUND",
+                                auto_scope_test ? L"auto" : L"on");
+    }
+    wchar_t temp_dir[MAX_PATH * 4]{};
+    const DWORD temp_len = GetTempPathW(static_cast<DWORD>(std::size(temp_dir)), temp_dir);
+    std::wstring stats_path;
+    if (temp_len > 0 && temp_len < std::size(temp_dir)) {
+        stats_path = (std::filesystem::path(temp_dir) /
+                      (L"arcgl_selftest_stats_" + std::to_wstring(GetCurrentProcessId()) + L".json"))
+                         .wstring();
+        SetEnvironmentVariableW(L"ARCGL_STATS_PATH", stats_path.c_str());
     }
 
     Context ctx;
@@ -377,8 +467,15 @@ int main(int argc, char** argv) {
         return kSkipReturnCode;
     }
 
+    const bool verified_b580_8991 =
+        renderer.find("B580") != std::string::npos && version.find("32.0.101.8991") != std::string::npos;
+
     PROC real_named_fv = realProc(ctx, "glClearNamedFramebufferfv");
     PROC proxy_named_fv = proxy_get_proc("glClearNamedFramebufferfv");
+    PROC real_named_iv = realProc(ctx, "glClearNamedFramebufferiv");
+    PROC proxy_named_iv = proxy_get_proc("glClearNamedFramebufferiv");
+    PROC real_named_fi = realProc(ctx, "glClearNamedFramebufferfi");
+    PROC proxy_named_fi = proxy_get_proc("glClearNamedFramebufferfi");
     PROC real_create_fbos = realProc(ctx, "glCreateFramebuffers");
     PROC proxy_create_fbos = proxy_get_proc("glCreateFramebuffers");
     check(real_named_fv != nullptr, "real glClearNamedFramebufferfv resolved");
@@ -386,6 +483,12 @@ int main(int argc, char** argv) {
 
     if (safe_mode_test) {
         check(proxy_named_fv == real_named_fv, "safe mode returns genuine named-clear pointer");
+        if (real_named_iv != nullptr) {
+            check(proxy_named_iv == real_named_iv, "safe mode returns genuine named-clear iv pointer");
+        }
+        if (real_named_fi != nullptr) {
+            check(proxy_named_fi == real_named_fi, "safe mode returns genuine named-clear fi pointer");
+        }
         FreeLibrary(proxy);
         destroyContext(ctx);
         if (g_failures != 0) {
@@ -395,9 +498,23 @@ int main(int argc, char** argv) {
         std::printf("arcgl_proxy_selftest (safe mode): PASS\n");
         return 0;
     }
+    if (auto_scope_test && !verified_b580_8991) {
+        std::printf("SKIP: auto-scope expectations require verified Intel Arc B580 / 32.0.101.8991 profile\n");
+        FreeLibrary(proxy);
+        destroyContext(ctx);
+        return kSkipReturnCode;
+    }
 
     check(proxy_named_fv != nullptr && proxy_named_fv != real_named_fv,
           "workaround wrapper installed instead of genuine pointer");
+    if (real_named_iv != nullptr) {
+        check(proxy_named_iv != nullptr && proxy_named_iv != real_named_iv,
+              "named-clear iv wrapper installed instead of genuine pointer");
+    }
+    if (real_named_fi != nullptr) {
+        check(proxy_named_fi != nullptr && proxy_named_fi != real_named_fi,
+              "named-clear fi wrapper installed instead of genuine pointer");
+    }
     if (proxy_named_fv == nullptr || proxy_named_fv == real_named_fv) {
         FreeLibrary(proxy);
         destroyContext(ctx);
@@ -405,6 +522,9 @@ int main(int argc, char** argv) {
     }
     auto wrapped_named_fv = reinterpret_cast<PfnClearNamedFramebufferfv>(proxy_named_fv);
     auto real_named_fv_fn = reinterpret_cast<PfnClearNamedFramebufferfv>(real_named_fv);
+    auto wrapped_named_iv = reinterpret_cast<PfnClearNamedFramebufferiv>(proxy_named_iv);
+    auto wrapped_named_fi = reinterpret_cast<PfnClearNamedFramebufferfi>(proxy_named_fi);
+    ExpectedCounts expected;
 
     const PROC proxy_get_string = proxy_get_proc("glGetString");
     check(proxy_get_string == reinterpret_cast<PROC>(api.getString), "glGetString forwarded unchanged");
@@ -426,6 +546,8 @@ int main(int argc, char** argv) {
     std::vector<float> values;
     check(readDepth(api, a, values) && allValue(values, 0.25f), "prefill leaves depth at 0.25");
     float one = 1.0f;
+    ++expected.calls;
+    ++expected.repaired;
     wrapped_named_fv(a.fbo, kGlDepth, 0, &one);
     api.finish();
     const GLenum clear_error = api.getError();
@@ -443,6 +565,8 @@ int main(int argc, char** argv) {
     prefillDepth(api, a, b.fbo, 0.25f);
     api.enable(kScissorTest);
     api.scissor(16, 12, 40, 30);
+    ++expected.calls;
+    ++expected.repaired;
     wrapped_named_fv(a.fbo, kGlDepth, 0, &one);
     api.disable(kScissorTest);
     api.finish();
@@ -458,6 +582,8 @@ int main(int argc, char** argv) {
     // 3. Depth write mask must be honored.
     prefillDepth(api, a, b.fbo, 0.25f);
     api.depthMask(static_cast<GLboolean>(0));
+    ++expected.calls;
+    ++expected.repaired;
     wrapped_named_fv(a.fbo, kGlDepth, 0, &one);
     api.depthMask(static_cast<GLboolean>(1));
     api.finish();
@@ -469,6 +595,8 @@ int main(int argc, char** argv) {
     prefillDepth(api, a, b.fbo, 0.25f);
     drainErrors(api);
     api.enable(static_cast<GLenum>(0xDEAD));
+    ++expected.calls;
+    ++expected.repaired;
     wrapped_named_fv(a.fbo, kGlDepth, 0, &one);
     api.finish();
     const GLenum preserved_error = api.getError();
@@ -480,6 +608,9 @@ int main(int argc, char** argv) {
     float prep = 0.25f;
     api.clearBufferfv(kGlDepth, 0, &prep);
     api.finish();
+    ++expected.calls;
+    ++expected.passthrough;
+    ++expected.already_bound;
     wrapped_named_fv(a.fbo, kGlDepth, 0, &one);
     api.finish();
     check(api.getError() == kGlNoError, "bound-target wrapped call leaves no GL error");
@@ -491,6 +622,9 @@ int main(int argc, char** argv) {
     api.bindFramebuffer(kGlDrawFramebuffer, b.fbo);
     drainErrors(api);
     const GLfloat color_clear[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    ++expected.calls;
+    ++expected.passthrough;
+    ++expected.unsupported_buffer;
     wrapped_named_fv(a.fbo, kGlColor, 0, color_clear);
     drainErrors(api);  // depth-only FBO: the genuine driver's error behavior is passed through.
     api.bindFramebuffer(kGlDrawFramebuffer, 0);
@@ -502,12 +636,264 @@ int main(int argc, char** argv) {
     api.finish();
     check(api.getError() == kGlNoError, "unwrapped control named clear leaves no GL error");
 
+    // 8. Zero FBO named clear passes through and preserves bindings (no readback).
+    drainErrors(api);
+    api.bindFramebuffer(kGlReadFramebuffer, b.fbo);
+    api.bindFramebuffer(kGlDrawFramebuffer, b.fbo);
+    drainErrors(api);
+    ++expected.calls;
+    ++expected.passthrough;
+    ++expected.zero_target;
+    wrapped_named_fv(0, kGlDepth, 0, &one);
+    api.finish();
+    check(api.getError() == kGlNoError, "zero-FBO wrapped named depth clear leaves no GL error");
+    api.getIntegerv(kGlDrawFramebufferBinding, &draw_after);
+    api.getIntegerv(kGlReadFramebufferBinding, &read_after);
+    check(static_cast<GLuint>(draw_after) == b.fbo && static_cast<GLuint>(read_after) == b.fbo,
+          "zero-FBO named clear preserves draw/read bindings");
+
+    // 9. Invalid FBO name passes through with genuine GL_INVALID_OPERATION.
+    drainErrors(api);
+    ++expected.calls;
+    ++expected.passthrough;
+    ++expected.invalid_target;
+    wrapped_named_fv(0x00FFFFFFu, kGlDepth, 0, &one);
+    api.finish();
+    check(api.getError() == kInvalidOperation,
+          "invalid FBO name named depth clear returns GL_INVALID_OPERATION");
+    api.getIntegerv(kGlDrawFramebufferBinding, &draw_after);
+    api.getIntegerv(kGlReadFramebufferBinding, &read_after);
+    check(static_cast<GLuint>(draw_after) == b.fbo && static_cast<GLuint>(read_after) == b.fbo,
+          "invalid FBO name leaves bindings unchanged");
+
+    // 10. Deleted FBO name passes through and leaves its texture unchanged.
+    {
+        Target deleted;
+        if (!createDepthTarget(api, 64, 64, deleted)) {
+            check(false, "deleted-FBO test target creation failed");
+        } else {
+            prefillDepth(api, deleted, b.fbo, 0.25f);
+            const GLuint stale_fbo = deleted.fbo;
+            api.deleteFramebuffers(1, &deleted.fbo);
+            deleted.fbo = 0;
+            api.bindFramebuffer(kGlDrawFramebuffer, b.fbo);
+            api.bindFramebuffer(kGlReadFramebuffer, b.fbo);
+            drainErrors(api);
+            ++expected.calls;
+            ++expected.passthrough;
+            ++expected.invalid_target;
+            wrapped_named_fv(stale_fbo, kGlDepth, 0, &one);
+            api.finish();
+            check(api.getError() == kInvalidOperation,
+                  "deleted FBO named depth clear returns GL_INVALID_OPERATION");
+            api.getIntegerv(kGlDrawFramebufferBinding, &draw_after);
+            api.getIntegerv(kGlReadFramebufferBinding, &read_after);
+            check(static_cast<GLuint>(draw_after) == b.fbo && static_cast<GLuint>(read_after) == b.fbo,
+                  "deleted FBO name leaves bindings unchanged");
+            check(readDepth(api, deleted, values) && allValue(values, 0.25f),
+                  "deleted FBO leaves texture depth unchanged");
+            destroyTarget(api, deleted);
+        }
+    }
+
+    // 11. Incomplete FBO (no attachments) passes through with genuine error.
+    {
+        GLuint incomplete_fbo = 0;
+        api.createFramebuffers(1, &incomplete_fbo);
+        const GLenum incomplete_status = api.checkNamedFramebufferStatus(incomplete_fbo, kGlFramebuffer);
+        drainErrors(api);
+        api.bindFramebuffer(kGlDrawFramebuffer, b.fbo);
+        api.bindFramebuffer(kGlReadFramebuffer, b.fbo);
+        drainErrors(api);
+        real_named_fv_fn(incomplete_fbo, kGlDepth, 0, &one);
+        api.finish();
+        const GLenum genuine_incomplete_error = api.getError();
+        drainErrors(api);
+        ++expected.calls;
+        ++expected.passthrough;
+        ++expected.incomplete_framebuffer;
+        wrapped_named_fv(incomplete_fbo, kGlDepth, 0, &one);
+        api.finish();
+        const GLenum wrapped_incomplete_error = api.getError();
+        check(incomplete_status != kFramebufferComplete, "incomplete FBO reports incomplete status");
+        check(wrapped_incomplete_error == genuine_incomplete_error,
+              "incomplete FBO pass-through matches genuine driver error behavior");
+        api.getIntegerv(kGlDrawFramebufferBinding, &draw_after);
+        api.getIntegerv(kGlReadFramebufferBinding, &read_after);
+        check(static_cast<GLuint>(draw_after) == b.fbo && static_cast<GLuint>(read_after) == b.fbo,
+              "incomplete FBO pass-through leaves bindings unchanged");
+        api.deleteFramebuffers(1, &incomplete_fbo);
+    }
+
+    // 12. Invalid buffer enum and invalid drawbuffer pass through with native errors.
+    prefillDepth(api, a, b.fbo, 0.25f);
+    api.bindFramebuffer(kGlDrawFramebuffer, b.fbo);
+    api.bindFramebuffer(kGlReadFramebuffer, b.fbo);
+    drainErrors(api);
+    ++expected.calls;
+    ++expected.passthrough;
+    ++expected.unsupported_buffer;
+    wrapped_named_fv(a.fbo, kStencil, 0, &one);
+    api.finish();
+    check(api.getError() == kInvalidEnum, "fv GL_STENCIL invalid buffer enum passed through");
+    api.getIntegerv(kGlDrawFramebufferBinding, &draw_after);
+    api.getIntegerv(kGlReadFramebufferBinding, &read_after);
+    check(static_cast<GLuint>(draw_after) == b.fbo && static_cast<GLuint>(read_after) == b.fbo,
+          "invalid buffer enum leaves bindings unchanged");
+    check(readDepth(api, a, values) && allValue(values, 0.25f),
+          "invalid buffer enum leaves depth unchanged");
+
+    prefillDepth(api, a, b.fbo, 0.25f);
+    api.bindFramebuffer(kGlDrawFramebuffer, b.fbo);
+    api.bindFramebuffer(kGlReadFramebuffer, b.fbo);
+    drainErrors(api);
+    ++expected.calls;
+    ++expected.passthrough;
+    ++expected.invalid_argument;
+    wrapped_named_fv(a.fbo, kGlDepth, 1, &one);
+    api.finish();
+    check(api.getError() == kInvalidValue, "fv depth drawbuffer=1 invalid value passed through");
+    api.getIntegerv(kGlDrawFramebufferBinding, &draw_after);
+    api.getIntegerv(kGlReadFramebufferBinding, &read_after);
+    check(static_cast<GLuint>(draw_after) == b.fbo && static_cast<GLuint>(read_after) == b.fbo,
+          "invalid drawbuffer leaves bindings unchanged");
+    check(readDepth(api, a, values) && allValue(values, 0.25f),
+          "invalid drawbuffer leaves depth unchanged");
+
+    // 13. D24S8 iv/fi: repaired under explicit On, pass-through under Auto.
+    {
+        Target ds;
+        if (!createDepthStencilTarget(api, 64, 64, ds)) {
+            check(false, "D24S8 target creation for iv/fi tests failed");
+        } else {
+            auto prefill_ds = [&]() {
+                api.bindFramebuffer(kGlDrawFramebuffer, ds.fbo);
+                api.clearBufferfi(kDepthStencil, 0, 0.25f, 0);
+                api.bindFramebuffer(kGlDrawFramebuffer, b.fbo);
+                api.finish();
+            };
+            prefill_ds();
+            api.bindFramebuffer(kGlDrawFramebuffer, b.fbo);
+            api.bindFramebuffer(kGlReadFramebuffer, b.fbo);
+            drainErrors(api);
+            if (auto_scope_test) {
+                GLint five = 5;
+                ++expected.calls;
+                ++expected.passthrough;
+                ++expected.unverified_operation;
+                if (wrapped_named_iv) wrapped_named_iv(ds.fbo, kStencil, 0, &five);
+                api.finish();
+                (void)api.getError();  // genuine pass-through behavior belongs to the driver
+                api.getIntegerv(kGlDrawFramebufferBinding, &draw_after);
+                check(static_cast<GLuint>(draw_after) == b.fbo,
+                      "auto-scope iv stencil pass-through preserves draw binding");
+                drainErrors(api);
+                prefill_ds();
+                drainErrors(api);
+                ++expected.calls;
+                ++expected.passthrough;
+                ++expected.unverified_operation;
+                if (wrapped_named_fi) wrapped_named_fi(ds.fbo, kDepthStencil, 0, 1.0f, 7);
+                api.finish();
+                (void)api.getError();
+                api.getIntegerv(kGlDrawFramebufferBinding, &draw_after);
+                check(static_cast<GLuint>(draw_after) == b.fbo,
+                      "auto-scope fi depth-stencil pass-through preserves draw binding");
+                drainErrors(api);
+            } else {
+                GLint five = 5;
+                ++expected.calls;
+                ++expected.repaired;
+                if (wrapped_named_iv) wrapped_named_iv(ds.fbo, kStencil, 0, &five);
+                api.finish();
+                check(api.getError() == kGlNoError, "explicit-on wrapped iv stencil clear leaves no GL error");
+                api.getIntegerv(kGlDrawFramebufferBinding, &draw_after);
+                check(static_cast<GLuint>(draw_after) == b.fbo,
+                      "explicit-on iv repair restores draw binding");
+                std::vector<std::uint8_t> stencil_values;
+                check(readStencil(api, ds, stencil_values) && countByte(stencil_values, 5) == stencil_values.size(),
+                      "explicit-on wrapped iv stencil clear writes 5");
+
+                prefill_ds();
+                drainErrors(api);
+                ++expected.calls;
+                ++expected.repaired;
+                if (wrapped_named_fi) wrapped_named_fi(ds.fbo, kDepthStencil, 0, 1.0f, 7);
+                api.finish();
+                check(api.getError() == kGlNoError,
+                      "explicit-on wrapped fi depth-stencil clear leaves no GL error");
+                api.getIntegerv(kGlDrawFramebufferBinding, &draw_after);
+                check(static_cast<GLuint>(draw_after) == b.fbo,
+                      "explicit-on fi repair restores draw binding");
+                check(readDepth(api, ds, values) && allValue(values, 1.0f),
+                      "explicit-on wrapped fi depth-stencil clear writes depth 1.0");
+                check(readStencil(api, ds, stencil_values) && countByte(stencil_values, 7) == stencil_values.size(),
+                      "explicit-on wrapped fi depth-stencil clear writes stencil 7");
+            }
+            destroyTarget(api, ds);
+        }
+    }
+
     destroyTarget(api, a);
     destroyTarget(api, b);
     drainErrors(api);
 
     auto flush_stats = reinterpret_cast<BOOL(WINAPI*)()>(GetProcAddress(proxy, "ArcGL_FlushStats"));
-    if (flush_stats) flush_stats();
+    check(flush_stats != nullptr, "ArcGL_FlushStats export resolved");
+    if (flush_stats) check(flush_stats() == TRUE, "ArcGL_FlushStats succeeded");
+
+    // 14. Counter snapshot invariants and exact category counts.
+    const std::string stats_json = stats_path.empty() ? std::string() : readTextFile(stats_path);
+    check(!stats_json.empty(), "stats snapshot written for counter validation");
+    unsigned long long calls = 0, wrapped = 0, passthrough = 0, repaired = 0, disabled = 0, unsupported = 0,
+                          invalid_arg = 0, unverified_profile = 0, unverified_op = 0, zero_target = 0,
+                          invalid_target = 0, already_bound = 0, incomplete_fb = 0, fallback_unavailable = 0,
+                          missing_real = 0;
+    bool parsed = !stats_json.empty();
+    parsed = parseCounter(stats_json, "framebuffer_clear_calls", calls) && parsed;
+    parsed = parseCounter(stats_json, "framebuffer_clear_wrapped", wrapped) && parsed;
+    parsed = parseCounter(stats_json, "framebuffer_clear_passthrough", passthrough) && parsed;
+    parsed = parseCounter(stats_json, "framebuffer_clear_repaired", repaired) && parsed;
+    parsed = parseCounter(stats_json, "framebuffer_clear_passthrough_disabled", disabled) && parsed;
+    parsed = parseCounter(stats_json, "framebuffer_clear_passthrough_unsupported_buffer", unsupported) && parsed;
+    parsed = parseCounter(stats_json, "framebuffer_clear_passthrough_invalid_argument", invalid_arg) && parsed;
+    parsed = parseCounter(stats_json, "framebuffer_clear_passthrough_unverified_profile", unverified_profile) &&
+             parsed;
+    parsed = parseCounter(stats_json, "framebuffer_clear_passthrough_unverified_operation", unverified_op) &&
+             parsed;
+    parsed = parseCounter(stats_json, "framebuffer_clear_passthrough_zero_target", zero_target) && parsed;
+    parsed = parseCounter(stats_json, "framebuffer_clear_passthrough_invalid_target", invalid_target) && parsed;
+    parsed = parseCounter(stats_json, "framebuffer_clear_passthrough_already_bound", already_bound) && parsed;
+    parsed = parseCounter(stats_json, "framebuffer_clear_passthrough_incomplete_framebuffer", incomplete_fb) &&
+             parsed;
+    parsed = parseCounter(stats_json, "framebuffer_clear_passthrough_fallback_unavailable",
+                          fallback_unavailable) &&
+             parsed;
+    parsed = parseCounter(stats_json, "framebuffer_clear_passthrough_missing_real", missing_real) && parsed;
+    check(parsed, "clear counters parsed from stats snapshot");
+    check(calls == expected.calls, "framebuffer_clear_calls equals intercepted wrapper calls");
+    check(wrapped == expected.repaired && repaired == expected.repaired,
+          "wrapped and repaired counters equal actual fallback executions");
+    check(passthrough == expected.passthrough, "passthrough counter equals bypassed calls");
+    check(calls == repaired + passthrough, "clear calls == repaired + passthrough");
+    check(passthrough == disabled + unsupported + invalid_arg + unverified_profile + unverified_op +
+                              zero_target + invalid_target + already_bound + incomplete_fb +
+                              fallback_unavailable + missing_real,
+          "passthrough reason breakdown sums to passthrough total");
+    check(disabled == 0 && fallback_unavailable == 0 && missing_real == 0,
+          "no disabled/fallback-unavailable/missing-real unexpected categories");
+    check(unsupported == expected.unsupported_buffer, "unsupported-buffer pass-through counter matches expected");
+    check(invalid_arg == expected.invalid_argument, "invalid-argument pass-through counter matches expected");
+    check(unverified_profile == expected.unverified_profile,
+          "unverified-profile pass-through counter matches expected");
+    check(unverified_op == expected.unverified_operation,
+          "unverified-operation pass-through counter matches expected");
+    check(zero_target == expected.zero_target, "zero-target pass-through counter matches expected");
+    check(invalid_target == expected.invalid_target, "invalid-target pass-through counter matches expected");
+    check(already_bound == expected.already_bound, "already-bound pass-through counter matches expected");
+    check(incomplete_fb == expected.incomplete_framebuffer,
+          "incomplete-framebuffer pass-through counter matches expected");
+    if (!stats_path.empty()) DeleteFileW(stats_path.c_str());
 
     FreeLibrary(proxy);
     destroyContext(ctx);
@@ -515,6 +901,6 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "arcgl_proxy_selftest: %d failure(s)\n", g_failures);
         return 1;
     }
-    std::printf("arcgl_proxy_selftest: PASS\n");
+    std::printf(auto_scope_test ? "arcgl_proxy_selftest (auto scope): PASS\n" : "arcgl_proxy_selftest: PASS\n");
     return 0;
 }

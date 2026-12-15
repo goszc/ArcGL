@@ -12,6 +12,11 @@ struct HardwareInfo {
     bool is_intel = false;
     bool is_arc_b580 = false;
     bool verified_framebuffer_profile = false;
+    // Operation-specific verification. Auto mode only enables an operation
+    // independently verified on this exact GPU + driver profile.
+    bool verified_clear_named_fv_depth = false;
+    bool verified_clear_named_iv_stencil = false;
+    bool verified_clear_named_fi_depth_stencil = false;
     bool detected = false;
 };
 

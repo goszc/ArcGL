@@ -99,30 +99,123 @@ void testHardwareClassification() {
 }
 
 void testClearPolicy() {
+    using arcgl::ClearGateDecision;
+    using arcgl::ClearOperation;
     const arcgl::HardwareInfo verified =
         arcgl::classifyHardware("Intel", "Intel(R) Arc(TM) B580 Graphics", "3.3.0 - Build 32.0.101.8991");
     const arcgl::HardwareInfo unverified =
         arcgl::classifyHardware("Intel", "Intel(R) Arc(TM) B580 Graphics", "3.3.0 - Build 32.0.101.8974");
+    const arcgl::HardwareInfo other_gpu =
+        arcgl::classifyHardware("Intel", "Intel(R) UHD Graphics 770", "3.3.0 - Build 32.0.101.8991");
+
+    expect(arcgl::kClearBufferStencil == 0x1802, "clear buffer GL_STENCIL constant is 0x1802");
+    expect(arcgl::kClearBufferDepth == 0x1801, "clear buffer GL_DEPTH constant is 0x1801");
+    expect(arcgl::kClearBufferDepthStencil == 0x84F9, "clear buffer GL_DEPTH_STENCIL constant is 0x84F9");
+    expect(verified.verified_framebuffer_profile, "b580 8991 profile verified");
+    expect(verified.verified_clear_named_fv_depth, "b580 8991 fv depth independently verified");
+    expect(!verified.verified_clear_named_iv_stencil, "b580 8991 iv stencil not auto-verified");
+    expect(!verified.verified_clear_named_fi_depth_stencil, "b580 8991 fi depth-stencil not auto-verified");
+    expect(!unverified.verified_clear_named_fv_depth, "unverified driver fv depth flag off");
 
     arcgl::Config auto_cfg;
-    expect(arcgl::clearWorkaroundGatedForBuffer(auto_cfg, verified, arcgl::kGlDepth, arcgl::kGlDepth),
-           "auto+verified+depth enabled");
-    expect(!arcgl::clearWorkaroundGatedForBuffer(auto_cfg, verified, arcgl::kGlColor, arcgl::kGlDepth),
+    expect(arcgl::evaluateClearGate(auto_cfg, verified, ClearOperation::Fv, arcgl::kClearBufferDepth, 0, true) ==
+               ClearGateDecision::Repair,
+           "auto+verified+fv depth repaired");
+    expect(arcgl::evaluateClearGate(auto_cfg, verified, ClearOperation::Iv, arcgl::kClearBufferStencil, 0, true) ==
+               ClearGateDecision::UnverifiedOperation,
+           "auto+verified+iv stencil pass-through (operation not verified)");
+    expect(arcgl::evaluateClearGate(auto_cfg, verified, ClearOperation::Fi, arcgl::kClearBufferDepthStencil, 0, true) ==
+               ClearGateDecision::UnverifiedOperation,
+           "auto+verified+fi depth-stencil pass-through (operation not verified)");
+    expect(arcgl::evaluateClearGate(auto_cfg, verified, ClearOperation::Fv, arcgl::kGlColor, 0, true) ==
+               ClearGateDecision::UnsupportedBuffer,
+           "auto+verified+fv color unsupported buffer");
+    expect(arcgl::evaluateClearGate(auto_cfg, verified, ClearOperation::Iv, arcgl::kGlColor, 0, true) ==
+               ClearGateDecision::UnsupportedBuffer,
+           "auto+verified+iv color unsupported buffer");
+    expect(arcgl::evaluateClearGate(auto_cfg, verified, ClearOperation::Fi, arcgl::kGlColor, 0, true) ==
+               ClearGateDecision::UnsupportedBuffer,
+           "auto+verified+fi color unsupported buffer");
+    expect(arcgl::evaluateClearGate(auto_cfg, verified, ClearOperation::Fv, arcgl::kClearBufferDepth, 1, true) ==
+               ClearGateDecision::InvalidArgument,
+           "auto+verified+depth drawbuffer != 0 pass-through");
+    expect(arcgl::evaluateClearGate(auto_cfg, verified, ClearOperation::Fv, arcgl::kClearBufferDepth, 0, false) ==
+               ClearGateDecision::InvalidArgument,
+           "auto+verified+null value pass-through");
+    expect(arcgl::evaluateClearGate(auto_cfg, verified, ClearOperation::Iv, arcgl::kClearBufferStencil, 0, false) ==
+               ClearGateDecision::InvalidArgument,
+           "auto+verified+iv null value pass-through");
+
+    expect(arcgl::evaluateClearGate(auto_cfg, unverified, ClearOperation::Fv, arcgl::kClearBufferDepth, 0, true) ==
+               ClearGateDecision::UnverifiedProfile,
+           "auto+unverified driver pass-through");
+    expect(arcgl::evaluateClearGate(auto_cfg, unverified, ClearOperation::Iv, arcgl::kClearBufferStencil, 0, true) ==
+               ClearGateDecision::UnverifiedProfile,
+           "auto+unverified driver iv pass-through");
+    expect(arcgl::evaluateClearGate(auto_cfg, other_gpu, ClearOperation::Fv, arcgl::kClearBufferDepth, 0, true) ==
+               ClearGateDecision::UnverifiedProfile,
+           "auto+non-B580 pass-through");
+    expect(arcgl::evaluateClearGate(auto_cfg, arcgl::HardwareInfo{}, ClearOperation::Fv, arcgl::kClearBufferDepth, 0,
+                                    true) == ClearGateDecision::UnverifiedProfile,
+           "auto+unknown hardware pass-through");
+
+    expect(arcgl::clearWorkaroundGatedForBuffer(auto_cfg, verified, arcgl::kClearBufferDepth, arcgl::kClearBufferDepth),
+           "legacy gate auto+verified+depth enabled");
+    expect(!arcgl::clearWorkaroundGatedForBuffer(auto_cfg, verified, arcgl::kClearBufferStencil, arcgl::kClearBufferStencil),
+           "legacy gate auto+verified+iv stencil disabled");
+    expect(!arcgl::clearWorkaroundGatedForBuffer(auto_cfg, verified, arcgl::kClearBufferDepthStencil, arcgl::kClearBufferDepthStencil),
+           "legacy gate auto+verified+fi depth-stencil disabled");
+    expect(!arcgl::clearWorkaroundGatedForBuffer(auto_cfg, verified, arcgl::kGlColor, arcgl::kClearBufferDepth),
            "color buffer not gated as depth");
-    expect(!arcgl::clearWorkaroundGatedForBuffer(auto_cfg, unverified, arcgl::kGlDepth, arcgl::kGlDepth),
+    expect(!arcgl::clearWorkaroundGatedForBuffer(auto_cfg, unverified, arcgl::kClearBufferDepth, arcgl::kClearBufferDepth),
            "auto+unverified disabled");
 
     arcgl::Config safe = arcgl::parseConfigText("safe_mode=1\nframebuffer_clear_workaround=1\n");
-    expect(!arcgl::clearWorkaroundGatedForBuffer(safe, verified, arcgl::kGlDepth, arcgl::kGlDepth),
-           "safe mode overrides explicit on");
+    expect(arcgl::evaluateClearGate(safe, verified, ClearOperation::Fv, arcgl::kClearBufferDepth, 0, true) ==
+               ClearGateDecision::Disabled,
+           "safe mode overrides explicit on (fv)");
+    expect(arcgl::evaluateClearGate(safe, verified, ClearOperation::Iv, arcgl::kClearBufferStencil, 0, true) ==
+               ClearGateDecision::Disabled,
+           "safe mode overrides explicit on (iv)");
+    expect(arcgl::evaluateClearGate(safe, verified, ClearOperation::Fi, arcgl::kClearBufferDepthStencil, 0, true) ==
+               ClearGateDecision::Disabled,
+           "safe mode overrides explicit on (fi)");
+    expect(!arcgl::clearWorkaroundGatedForBuffer(safe, verified, arcgl::kClearBufferDepth, arcgl::kClearBufferDepth),
+           "safe mode legacy gate disabled");
 
     arcgl::Config on = arcgl::parseConfigText("framebuffer_clear_workaround=on\n");
-    expect(arcgl::clearWorkaroundGatedForBuffer(on, unverified, arcgl::kGlDepth, arcgl::kGlDepth),
-           "explicit on permits experiment");
+    expect(arcgl::evaluateClearGate(on, unverified, ClearOperation::Fv, arcgl::kClearBufferDepth, 0, true) ==
+               ClearGateDecision::Repair,
+           "explicit on forces fv depth on unverified driver");
+    expect(arcgl::evaluateClearGate(on, unverified, ClearOperation::Iv, arcgl::kClearBufferStencil, 0, true) ==
+               ClearGateDecision::Repair,
+           "explicit on forces iv stencil override");
+    expect(arcgl::evaluateClearGate(on, unverified, ClearOperation::Fi, arcgl::kClearBufferDepthStencil, 0, true) ==
+               ClearGateDecision::Repair,
+           "explicit on forces fi depth-stencil override");
+    expect(arcgl::evaluateClearGate(on, unverified, ClearOperation::Fv, arcgl::kGlColor, 0, true) ==
+               ClearGateDecision::UnsupportedBuffer,
+           "explicit on still never repairs color");
+    expect(arcgl::evaluateClearGate(on, verified, ClearOperation::Fi, arcgl::kClearBufferDepthStencil, 2, true) ==
+               ClearGateDecision::InvalidArgument,
+           "explicit on still passes invalid drawbuffer through");
+    expect(arcgl::clearWorkaroundGatedForBuffer(on, unverified, arcgl::kClearBufferDepth, arcgl::kClearBufferDepth),
+           "explicit on permits depth experiment");
+    expect(arcgl::clearWorkaroundGatedForBuffer(on, unverified, arcgl::kClearBufferStencil, arcgl::kClearBufferStencil),
+           "explicit on permits iv experiment");
+    expect(arcgl::clearWorkaroundGatedForBuffer(on, unverified, arcgl::kClearBufferDepthStencil, arcgl::kClearBufferDepthStencil),
+           "explicit on permits fi experiment");
 
     arcgl::Config off = arcgl::parseConfigText("framebuffer_clear_workaround=off\n");
-    expect(!arcgl::clearWorkaroundGatedForBuffer(off, verified, arcgl::kGlDepth, arcgl::kGlDepth),
-           "explicit off disables verified profile");
+    expect(arcgl::evaluateClearGate(off, verified, ClearOperation::Fv, arcgl::kClearBufferDepth, 0, true) ==
+               ClearGateDecision::Disabled,
+           "explicit off disables verified profile fv");
+    expect(arcgl::evaluateClearGate(off, verified, ClearOperation::Iv, arcgl::kClearBufferStencil, 0, true) ==
+               ClearGateDecision::Disabled,
+           "explicit off disables verified profile iv");
+    expect(arcgl::evaluateClearGate(off, verified, ClearOperation::Fi, arcgl::kClearBufferDepthStencil, 0, true) ==
+               ClearGateDecision::Disabled,
+           "explicit off disables verified profile fi");
 }
 
 }  // namespace

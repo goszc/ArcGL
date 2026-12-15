@@ -16,9 +16,20 @@
   calling `glClearBufferfv(GL_DEPTH, 0, &value)`, or issuing
   `glClearNamedFramebufferfv` while the target is already the current draw
   framebuffer.
-- **Not affected locally:** classic mutable objects (`glGenTextures` +
-  `glTexImage2D` + `glGenFramebuffers` + `glFramebufferTexture2D`) in both GL
-  3.3 and 4.6 core contexts.
+- **Classic mutable objects:** the 2026-12-15 semantics matrix
+  (`docs/dsa-clear-workaround.md`, `benchmarks/probe_dsa_semantics.cpp`)
+  confirms classic mutable targets **also fail when genuinely unbound** (all
+  D24/D32F/D24S8 formats, 64²/1024²/1920×1080, default or other draw FBO
+  bound); bound clears pass. EXP-0001's minimal probe reported classic as
+  unaffected only because its classic branch left the target FBO bound
+  (`prevDraw` captured after creating/binding it); EXP-0004's properly unbound
+  classic variants failed, consistent with the new matrix.
+- **Multisample:** 4x D24 multisample renderbuffer FBOs (DSA-created and
+  classic) also silently drop unbound named fv depth clears.
+- **Not affected locally:** `glClearNamedFramebufferiv(GL_STENCIL)` and
+  `glClearNamedFramebufferfi(GL_DEPTH_STENCIL)` on D24S8, and
+  `glClearNamedFramebufferfv(GL_COLOR)` on RGBA8, all match bound reference
+  clears across styles/sizes/bindings; Auto therefore leaves them pass-through.
 - **Current-vs-historical distinction:** the 2017 Intel community report (HD
   530, driver 22.20.16.4729, color clears on a multi-attachment FBO) and
   Magnum's `intel-windows-broken-dsa-framebuffer-clear` workaround document
@@ -126,21 +137,39 @@ confirmed defect.
 
 ### ArcGL workaround
 
-When enabled for a matching hardware/driver profile, intercept depth clears:
+Auto is narrowed to the independently verified operation: **only
+`glClearNamedFramebufferfv(GL_DEPTH)` on the verified Intel B580 +
+driver 32.0.101.8991 profile**. `glClearNamedFramebufferiv` and
+`glClearNamedFramebufferfi` are not auto-enabled merely because fv fails; they
+remain pass-through under Auto on all profiles and can only be forced with
+explicit `framebuffer_clear_workaround=on` (documented experimental override).
+Color and invalid buffer kinds are never repaired. Full policy table, counter
+schema and the 121-case differential probe matrix are in
+`docs/dsa-clear-workaround.md`.
 
-1. If disabled, safe-mode, unknown hardware, target is 0, target equals current
-   draw FBO, or `glIsFramebuffer(target)` is false, call the real named clear.
+When the gate allows repair for a named clear:
+
+1. Pass through if disabled/safe-mode, unverified profile/operation, unsupported
+   buffer (color/non-depth), invalid argument (drawbuffer != 0 for
+   depth/stencil or null value), fallback entry points are missing, target is 0,
+   target is not a live framebuffer (`glIsFramebuffer` false — covers invalid
+   and deleted names), target already equals the current draw FBO, or
+   `glCheckNamedFramebufferStatus(target, GL_FRAMEBUFFER)` is not complete.
+   Never calls `glGetError`, so pending application errors are preserved.
 2. Otherwise save `GL_DRAW_FRAMEBUFFER_BINDING` with `glGetIntegerv`.
 3. `glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target)`.
 4. `glClearBufferfv(GL_DEPTH, 0, value)` (respecting scissor and masks).
 5. Restore the saved draw binding unconditionally.
 
-Read and draw bindings are tracked separately; the read binding, draw buffers,
+Read and draw bindings are handled separately; the read binding, draw buffers,
 viewport, scissor, masks, attachments and current program are untouched. The
 workaround is only bound on verified Intel Windows profiles, and safe mode
 always bypasses it. Proxy self-test validates wrapper semantics (draw/read
-binding restoration, scissor, depth mask, error preservation, safe mode) on
-the local B580.
+binding restoration, scissor, depth mask, error preservation, zero/invalid/
+deleted/incomplete FBO pass-through, invalid arguments, counter invariants,
+explicit-On iv/fi override, Auto scope and safe mode) on the local B580.
+Clear counters separate intercepted calls, actual repairs and 11 pass-through
+reasons; off/safe bypass occurs at dispatch resolution and leaves counters 0.
 
 ### Indirect draw semantics (for the #333 experiment; no workaround enabled)
 
@@ -213,16 +242,30 @@ Checked 2026-12-15 against Intel's download page
 - Draft evidence package for Intel: `reports/upstream-intel-issue-draft.md`
   (DRAFT; requires owner approval before posting anywhere).
 
-### Open items
+### Probe results and open items
 
-- Broaden/limit scope after further probes: color and stencil named clears,
-  `glClearNamedFramebufferfi` on `GL_DEPTH24_STENCIL8`, renderbuffer
-  attachments, and a different nonzero draw FBO bound (EXP-0001 used draw FBO
-  0 as the "other" binding; wrapper self-test uses another FBO).
-- Probe scissor/depth-mask behavior of the failing driver call (spec requires
-  clear to honor them; current failure leaves everything unchanged).
-- Measure the per-call `glIsFramebuffer` + `glGetIntegerv` query overhead;
-  consider shadowing draw binding only if measured material and safe across
-  all binding call paths.
-- Re-test newer Intel drivers when approved and remove obsolete entries from
-  the profile once verified fixed.
+The 2026-12-15 differential semantics probe (`benchmarks/probe_dsa_semantics.cpp`)
+covered 121 cases on B580/8991 (79 conformant, 42 divergent, 0 skipped, 0 setup
+errors): fv depth unbound fails for D24/D32F/D24S8, DSA immutable and classic
+mutable, 64²/1024²/1920×1080, default and nonzero other FBO bound, and 4x
+multisample renderbuffers; bound calls pass. iv stencil, fi depth-stencil and
+fv color pass natively. Scissor/clamp calls are dropped by the same no-op (the
+mask-false case passes only observationally); pre-existing GL errors are
+preserved; invalid names/deleted FBOs return 1282; invalid drawbuffer/buffer
+enums match bound reference (1281/1280); zero-FBO invalid arguments match and
+valid zero-FBO content is intentionally not read back. Details:
+`docs/dsa-clear-workaround.md`.
+
+- **Constant issue for integration:** `src/core/gl_types.h` defines
+  `kGlStencil = 0x0B90` (`GL_STENCIL_TEST`) instead of `GL_STENCIL` (0x1802).
+  The compatibility layer uses local correct constants
+  (`kClearBufferStencil = 0x1802`); core should be fixed separately.
+- Measure the per-call `glIsFramebuffer` + `glGetIntegerv` +
+  `glCheckNamedFramebufferStatus` overhead; consider shadowing draw binding
+  only if measured material and safe across all binding call paths.
+- Default-framebuffer content is not validated by the probe (unsafe
+  `glReadPixels` on driver 8991); depth-mask naming gap remains observationally
+  limited while the driver drops the clear.
+- Re-test newer Intel drivers when approved with
+  `arcgl_probe_dsa_semantics.exe` and remove obsolete profile entries once
+  verified fixed.
