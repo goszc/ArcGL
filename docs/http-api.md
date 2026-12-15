@@ -105,7 +105,7 @@ overwritten just before sending):
 
 | Field | Type | Meaning |
 |---|---|---|
-| `schema` | string | `arcgl.diagnostics.v1`, unless the endpoint sets its own (`GET /jobs/{id}` → `arcgl.benchmark.job.v1`; `result` inside it → `arcgl.benchmark.result.v1`). |
+| `schema` | string | `arcgl.diagnostics.v1`, unless the endpoint sets its own (`GET /jobs/{id}` → `arcgl.benchmark.job.v1`; `result` inside it → `arcgl.benchmark.result.v1`; `GET /passes` → `arcgl.pass.status.v1`; `GET /jobs/{id}/passes` and `result.passes` → `arcgl.pass.summary.v1`; raw export lines → `arcgl.pass.meta.v1`, `arcgl.pass.sample.v1`, `arcgl.pass.counters.v1`). |
 | `ok` | bool | `true` for HTTP status < 400, `false` for errors. |
 | `session_id` | string | Current session, when available. |
 | `timestamp_ms` | int | Server wall-clock time in epoch milliseconds when the response is serialized. |
@@ -220,7 +220,7 @@ Cached per session after the first call. Fields:
 | `minecraft_fps` | int | Minecraft's own FPS counter. |
 | `render_cpu_p95_ms` | number | p95 of render-thread `renderFrame` duration over the frame ring. |
 | `render_thread` | object | `name`, `active`, `last_frame_age_ms`, `last_client_tick_age_ms`, `current_thread_is_client_thread`. |
-| `gpu_timer_queries` | object | `available`, `reason`, `samples`, `avg_ms`, `p50_ms`, `p95_ms`, `p99_ms`, `last_ms`, `method`. |
+| `gpu_timer_queries` | object | `available`, `reason`, `samples`, `avg_ms`, `p50_ms`, `p95_ms`, `p99_ms`, `last_ms`, `method`, `attribution`, `query_stats` (`submitted`, `completed`, `dropped_busy_slot`, `dropped_context_change`, `invalid`, `ignored_not_measure`, `pending_slots`, `pool_size`, `available`, `reason`). |
 | `memory` | object | `heap_used_mb`, `heap_committed_mb`, `heap_max_mb`, `runtime_total_mb`, `runtime_free_mb`, `runtime_max_mb`. |
 | `garbage_collectors` | array | `{name, collection_count, collection_time_ms}` per MXBean. |
 | `thread_count` | int | `Thread.activeCount()`. |
@@ -302,7 +302,10 @@ The response body is the job object itself (flat, not wrapped):
 | `error` | string/null | Finalization error for `failed`, else null. |
 | `result` | object/null | Result object (`arcgl.benchmark.result.v1`) once `completed` or `stopped`; null otherwise. |
 
-See §5 for the job state machine and result fields.
+See §5 for the job state machine and result fields. Per-run pass profiling is
+also available separately via `GET /jobs/{id}/passes` (§4.18) and live status via
+`GET /passes` (§4.17); full pass mode/hook/gap/schema documentation is in
+[pass-telemetry.md](pass-telemetry.md).
 
 ### 4.8 `POST /camera/set` → 200
 
@@ -499,7 +502,83 @@ connection may close"}`. After the response is flushed, the server schedules
 `Minecraft.stop()` on the client thread after 250 ms on a daemon thread
 (`ArcGL-Diag-Quit`). On `CLIENT_STOPPING` the mod stops the HTTP server and
 deletes the session file. End the session with this call before stopping
-mock processes / cleaning up.
+mock processes / cleaning up. `CLIENT_STOPPING` also drops pending pass/GPU
+query state and deletes the mod's own query objects only when the original GL
+context is still current (no GPU wait).
+
+### 4.17 `GET /passes` → 200 (`arcgl.pass.status.v1`)
+
+Live pass-profiling status and recent live-ring summary. Unlike most GET
+endpoints this runs directly on the HTTP worker from volatile/copied state and
+does **not** submit a task to the Minecraft client/render thread and performs no
+GL calls. Fields: `mode` (`off|frame-only|pass-timing|pass-timing+counters`),
+optional `mode_config_error`, `hooks_enabled`, `sample_every`, optional
+`sample_every_config_error`, `method`, `available`, `reason`, `context_id`,
+`query_stats` (`pass_timestamp_queries` with pool/in-flight/pending/submitted/
+completed/dropped/invalid/resolved counters and `whole_frame_gpu`),
+`hooks` (per pass: `status` `hooked|unavailable|version_gated_out`, `reason`,
+`hook`, `lane`), `gaps` (explicit coverage gaps array), `counters_enabled`,
+`counters_availability`, `last_counters` (latest CPU-side counter snapshot or
+null), and `recent_summary` (an `arcgl.pass.summary.v1` over the bounded
+8192-row live ring; no job, raw export not written for live data). In default
+`frame-only` mode `available` is `false` with reason
+`arcgl.passes.mode=frame-only: pass instrumentation disabled` while hook/gap
+catalog coverage is still reported. See [pass-telemetry.md](pass-telemetry.md).
+
+### 4.18 `GET /jobs/{id}/passes` → 200 (`arcgl.pass.summary.v1`)
+
+`id` follows the same `[A-Za-z0-9_-]{1,80}` validation as `GET /jobs/{id}`
+(invalid → 400 `bad_request`; unknown id → 404 `not_found` `unknown job id`).
+If the job exists but has not been finalized yet → 409 `conflict`
+(`job is not finalized yet`). Returns the exact pass summary object attached at
+`result.passes` of `GET /jobs/{id}`:
+
+- Top-level: `benchmark_id`, `scenario_id`, `mode`, `sample_every`, `available`,
+  `reason`, `method`, `sample_count` (pass interval rows), `frames_observed`,
+  `frame_samples_in_job`, `frames_with_resolved_gpu`,
+  `rows_dropped_buffer_full`, `context_ids`, `query_stats`, optional `counters`
+  (counters mode), `passes`, `coverage`, `residuals`, `overhead`, `raw_export`.
+- `passes[]`: all 17 catalog passes with `pass`, `pass_id`, `category`, `lane`,
+  `hook`, `description`, `inclusive: true`, `hook_status`, `hook_reason`,
+  `observed`, `samples`, `frames_observed`, `invocations_per_frame_mean`,
+  `gpu_ms`, `cpu_wall_ms`, `exclusive_gpu_ms`, `exclusive_cpu_wall_ms` (stats
+  `{min, median, p95, p99, max, mean, samples}` in ms, or `null` when no
+  samples — never fabricated zero), `parents_observed`, `coverage_reason`,
+  `exclusive_semantics`.
+- `coverage`: `passes_instrumented`, `passes_observed`,
+  `passes_not_observed` (`{pass, hook_status, reason}`), `passes_unavailable`,
+  and `gaps` (explicit uninstrumented surfaces: Voxy GPU statistics/indirect
+  counts, worker-thread geometry ingest, Iris deferred translucency, outside
+  frame hook, one-off compile/alloc).
+- `residuals`: formulas, `frames_analyzed`, `frames_with_resolved_frame_gpu`,
+  `frame_cpu_ms`, `unattributed_frame_cpu_ms`, `frame_gpu_ms`,
+  `unattributed_frame_gpu_ms`, negative residual counts and
+  `clamped_exclusive_components`. Exclusive values subtract direct children's
+  inclusive intervals per frame/parent instance and clamp at zero; nested
+  durations are never added as exclusive. The frame residual includes non-Voxy
+  engine work and uninstrumented Voxy work.
+- `raw_export`: `{written, jsonl, csv, rows, counter_rows, jsonl_bytes,
+  csv_bytes}` with relative filenames only, or `{written: false, reason}`. Raw
+  files (when pass mode is active and rows/counter rows exist) are written once
+  on the finalization worker to `<gameDir>/arcgl-passes/<benchmark_id>.jsonl`
+  and `.csv`; never per frame and never with absolute paths in the response.
+- `overhead`: `{measured: false, label: "...validate on B580..."}` in this
+  build; pass mode overhead has not yet been measured on B580 hardware.
+
+When profiling is disabled (`off`, `frame-only`, or
+`arcgl.diag.disableGpuQueries=true`), a summary is still attached with
+`available: false`, a `reason`, `passes` entries with `observed: false`, null
+stats and hook/gap coverage. Raw formats:
+`arcgl.pass.meta.v1` (first JSONL line with benchmark/mode/query stats/hooks/
+gaps), `arcgl.pass.sample.v1` per pass interval row (`frame_id`,
+`frame_sample_index`, `benchmark_id`, `scenario_id`, `phase_id`, `phase`,
+`context_id`, `pass`, `pass_id`, `parent_pass`, `parent_instance`, `instance`,
+`depth`, `gpu_ns`, `cpu_wall_ns`, `frame_period_ns`, `frame_cpu_ns`,
+`frame_gpu_ns`), and optional `arcgl.pass.counters.v1` per sampled frame.
+CSV columns are listed in [pass-telemetry.md](pass-telemetry.md#74-raw-export-end-of-run-only).
+The analyzer `tools/analyze_passes.py` reads these raw files and writes schema
+`arcgl.pass.analysis.v1` (coverage, dropped/invalid counters, ranked exclusive
+costs with deterministic bootstrap 95% CI and unexplained residuals).
 
 ## 5. Benchmark job state machine and result schema
 
@@ -536,7 +615,15 @@ stateDiagram-v2
   must poll until a terminal state (`completed`, `stopped`, `failed`).
 - Sample caps: 262,144 frame samples (excess counted in
   `frames_dropped_buffer_full`, newer frames still end the job on time) and
-  32,768 GPU samples.
+  32,768 accepted GPU samples. Pass profiling caps live ring at 8192 rows, job
+  pass rows at 16384 (`rows_dropped_buffer_full`), counter snapshots at 4096
+  rows and query state at 512 objects / 16 captures / 48 markers per sampled
+  frame. Raw pass buffers are released after finalization; only summaries stay
+  in memory for retained jobs.
+- Finalization collects already-available GPU/pass query results
+  non-blockingly before snapshotting; queries still in flight are counted
+  pending and are never waited for. In-flight warmup/previous-run results that
+  resolve later are rejected by originating ids and cannot enter a new job.
 
 ### 5.1 Result object (`arcgl.benchmark.result.v1`)
 
@@ -554,7 +641,8 @@ stateDiagram-v2
 | `low_0_1pct_fps` | `1e9 / mean(slowest max(1, ceil(0.001 × N)) frame periods)`. |
 | `frame_time_ms` | `{avg, median, p95, p99, p999, min, max}` in ms (null with no samples). |
 | `render_cpu_ms` | Same statistics for render-thread `renderFrame` duration (HEAD→RETURN) of measured frames. |
-| `gpu_time_ms` | `{available, samples, avg_ms, p50_ms, p95_ms, p99_ms, method}`; when no GPU samples: `available: false`, numeric fields null, `reason` = current GPU timer reason; `method` = `"asynchronous GL_TIME_ELAPSED query pool around Minecraft.renderFrame; no glFinish"`. |
+| `gpu_time_ms` | `{available, samples, avg_ms, p50_ms, p95_ms, p99_ms, method, attribution, pending_at_end, invalid, frame_queries_issued, dropped_buffer_full?}`; when no accepted GPU samples: `available: false`, numeric fields null, `reason` = current GPU timer reason; `method` = `"asynchronous GL_TIME_ELAPSED query pool around Minecraft.renderFrame; no glFinish"`. `attribution` states samples are matched by originating `frame_id/benchmark_id/phase_id/context_id`; warmup/live/previous-run samples are excluded by originating ids, not completion time. `pending_at_end` counts issued frame queries still unresolved at snapshot (never waited for); `invalid` counts invalid duration results. |
+| `passes` | Per-run pass profiling summary (`arcgl.pass.summary.v1`, same object as `GET /jobs/{id}/passes`; see §4.18 and [pass-telemetry.md](pass-telemetry.md)). Always present; `available:false` + reason when profiling mode is `off`/`frame-only` or GPU queries are disabled. |
 | `camera_start`, `camera_end` | Camera snapshots at start and at measurement end. |
 | `options` | Copy of the request options object. |
 | `lod_toggles` | Successful LOD distance changes (`rapid_lod_changes`). |
@@ -617,6 +705,13 @@ configuration (non-loopback host, bad port/timeout, missing/invalid
 session/token, bad JSON `--options`). On API errors the error body (when JSON)
 is written to `--json-out` if requested. `benchmark wait`/`run` print the last
 job even when exiting 2 for `stopped`/`failed`/timeout.
+
+Pass profiling endpoints (`GET /passes`, `GET /jobs/{id}/passes`) are not
+wrapped as CLI subcommands in this version; use the authenticated local HTTP
+contract (§4.17, §4.18) or analyze the raw JSONL/CSV files written under
+`<gameDir>/arcgl-passes/` with `tools/analyze_passes.py` (schema
+`arcgl.pass.analysis.v1`, see [pass-telemetry.md](pass-telemetry.md)). The
+existing CLI commands and `result` fields remain backwards compatible.
 
 ## 7. curl and PowerShell examples
 
@@ -724,10 +819,21 @@ python tools/arcgl_diag.py --session "$sessionPath" quit
 - **Bounded resources:** 16 KiB headers, 64 KiB bodies, 256-char paths, 5 s
   socket timeout, 32 retained jobs, 262,144/32,768 benchmark samples, 256
   error entries, 512 deduplicated debug messages, 8192/4096 telemetry ring
-  entries. Long operations are asynchronous jobs; the render thread is never
-  blocked on HTTP or GPU readback. The CLI caps responses at 16 MiB and
-  refuses HTTP redirects (`urllib` opener has redirects disabled and proxies
-  disabled for loopback).
+  entries, pass live ring 8192 rows, job pass rows 16384, counter snapshots
+  4096 rows, pass query pool 512 objects across at most 16 in-flight captures
+  with 48 markers/frame. Long operations are asynchronous jobs; the render
+  thread is never blocked on HTTP or GPU readback. The CLI caps responses at
+  16 MiB and refuses HTTP redirects (`urllib` opener has redirects disabled and
+  proxies disabled for loopback).
+- **Pass telemetry privacy/rollback:** `GET /passes`, `GET /jobs/{id}/passes`
+  and `result.passes` contain only numeric timing/count data, safe ids
+  (`bench_*`, validated scenario, phase/pass/context ids) and relative raw
+  artifact filenames under the documented `arcgl-passes/` directory; no
+  bearer tokens, session secrets or absolute local paths are serialized. Raw
+  JSONL/CSV files are written locally at job finalization only. Default mode is
+  `frame-only`; `-Darcgl.passes.mode=off` removes GPU timer queries, and
+  removing the mod JAR rolls back all instrumentation. Pass hooks target only
+  Voxy 0.2.19-beta and are skipped fail-closed otherwise.
 - **Failure isolation:** optional Voxy/Iris/GL queries are wrapped in
   try/catch and reported as errors/reasons instead of crashing the game; the
   diagnostics tick handler catches all throwables. HTTP errors are recorded
