@@ -38,7 +38,7 @@
 | Emails | 0 | 0 |
 | Real private IP addresses | 0 | 0 |
 | Personal/local paths, usernames, machine identifiers | 10 fields/lines in 3 files | 0 |
-| Personal profile/account names (e.g. `PsychoPlayer524`) | 0 | 0 |
+| Personal Minecraft profile/account names | 0 | 0 |
 | Unauthorized third-party source or binaries | 0 | 0 |
 | Generated binaries, JARs, saves, raw logs or large artifacts | 0 | 0 |
 
