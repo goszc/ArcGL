@@ -46,8 +46,8 @@ jobs:
         with:
           category: /language:c-cpp
 
-# Note: code scanning upload for a private repository requires GitHub Code Security
-# (or GitHub Advanced Security) to be available/enabled for the repository. If the
-# repository plan does not include it, this workflow will fail at the CodeQL upload
-# step; CI (compile + unit tests) remains in ci.yml. Cloud CodeQL never validates
-# Intel Arc B580 driver behavior; hardware validation stays local on the B580.
+# Note: CodeQL code scanning upload requires GitHub code scanning to be
+# available/enabled for the repository. If the repository or plan does not allow
+# the upload, this workflow will fail at the CodeQL upload step; CI (compile +
+# unit tests) remains in ci.yml. Cloud CodeQL never validates Intel Arc B580
+# driver behavior; hardware validation stays local on the B580.

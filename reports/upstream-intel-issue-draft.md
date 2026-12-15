@@ -2,9 +2,11 @@
 
 > **STATUS: DRAFT — NOT SUBMITTED.**
 > Requires explicit owner approval before posting to Intel (IGCIT new issue or
-> Intel Graphics support case) or anywhere else public. No public action has
-> been taken. Owner must choose the venue and confirm no personal data is
-> included before posting. This file is internal to the private ArcGL repo.
+> Intel Graphics support case) or anywhere else public. No upstream submission
+> has been posted. Owner must choose the venue and confirm no personal data is
+> included before posting. This draft is committed to the public ArcGL
+> repository (visibility verified public 2026-12-15); treat its contents as
+> public.
 
 ## Suggested title
 

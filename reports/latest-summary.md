@@ -5,7 +5,7 @@ _Updated 2026-12-15 UTC — branch `feat/headless-diagnostics-harness`, PR #15._
 ## Platform
 - Windows 11 Pro 26300, Ryzen 7 5700X, 16 GB RAM, Intel Arc B580 12 GB, driver 32.0.101.8991 (official ICD `igxe2hpgicd64.dll`).
 - MC 26.2, Fabric Loader 0.19.5, Fabric API 0.161.0+26.2, LWJGL 3.4.1, Sodium 0.9.1, Iris 1.11.2, Voxy 0.2.19-beta, Java 25.0.5.1.
-- Repository: https://github.com/goszc/ArcGL (private).
+- Repository: https://github.com/goszc/ArcGL (public; visibility verified 2026-12-15; all committed content and history are treated as public).
 
 ## Confirmed native defect (EXP-0001/0004)
 - GL 3.3/4.6 core, B580 / 32.0.101.8991: `glClearNamedFramebufferfv(fbo, GL_DEPTH, 0, 1.0)` returns `GL_NO_ERROR` but leaves unbound DSA-created immutable depth targets at prep value (0.25) across 24/24 variants in the native microbench matrix. Bind + `glClearBufferfv` writes 1.0. Classic/other target configuration divergence is documented.
