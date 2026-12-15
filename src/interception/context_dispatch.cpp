@@ -94,6 +94,8 @@ std::shared_ptr<const ContextDispatchTable> ContextDispatchManager::buildTableLo
     driver.clear_buffer_fv = reinterpret_cast<PfnClearBufferfv>(resolveChecked("glClearBufferfv"));
     driver.clear_buffer_iv = reinterpret_cast<PfnClearBufferiv>(resolveChecked("glClearBufferiv"));
     driver.clear_buffer_fi = reinterpret_cast<PfnClearBufferfi>(resolveChecked("glClearBufferfi"));
+    driver.check_named_framebuffer_status = reinterpret_cast<PfnCheckNamedFramebufferStatus>(
+        resolveChecked("glCheckNamedFramebufferStatus"));
     driver.ready = driver.is_framebuffer != nullptr && driver.get_integerv != nullptr &&
                    driver.bind_framebuffer != nullptr && driver.clear_buffer_fv != nullptr;
     return table;

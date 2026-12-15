@@ -72,6 +72,11 @@ if(ARCGL_BUILD_BENCHMARKS)
     arcgl_apply_warnings(arcgl_probe_dsa_clear)
     target_link_libraries(arcgl_probe_dsa_clear PRIVATE opengl32 gdi32 user32)
 
+    add_executable(arcgl_probe_dsa_semantics benchmarks/probe_dsa_semantics.cpp)
+    target_include_directories(arcgl_probe_dsa_semantics PRIVATE src)
+    arcgl_apply_warnings(arcgl_probe_dsa_semantics)
+    target_link_libraries(arcgl_probe_dsa_semantics PRIVATE opengl32 gdi32 user32)
+
     add_executable(arcgl_microbench benchmarks/microbench_gl.cpp)
     arcgl_apply_warnings(arcgl_microbench)
     target_link_libraries(arcgl_microbench PRIVATE opengl32 gdi32 user32)
@@ -109,4 +114,30 @@ if(ARCGL_BUILD_TESTS)
         ENVIRONMENT "ARCGL_CONFIG=;ARCGL_LOG_FILE=off;ARCGL_SAFE_MODE=1"
         LABELS "hardware;gl"
         SKIP_RETURN_CODE 77)
+    add_executable(arcgl_clear_semantics_selftest tests/clear_semantics_selftest.cpp)
+    target_include_directories(arcgl_clear_semantics_selftest PRIVATE src)
+    arcgl_apply_warnings(arcgl_clear_semantics_selftest)
+    target_link_libraries(arcgl_clear_semantics_selftest PRIVATE opengl32 gdi32 user32)
+    add_dependencies(arcgl_clear_semantics_selftest arcgl_gl)
+    add_test(NAME arcgl_clear_semantics_selftest COMMAND arcgl_clear_semantics_selftest)
+    set_tests_properties(arcgl_clear_semantics_selftest PROPERTIES
+        ENVIRONMENT "ARCGL_CONFIG=;ARCGL_LOG_FILE=off;ARCGL_FRAMEBUFFER_CLEAR_WORKAROUND=on"
+        LABELS "hardware;gl"
+        SKIP_RETURN_CODE 77)
+    add_test(NAME arcgl_clear_semantics_safe_mode COMMAND arcgl_clear_semantics_selftest --safe-mode)
+    set_tests_properties(arcgl_clear_semantics_safe_mode PROPERTIES
+        ENVIRONMENT "ARCGL_CONFIG=;ARCGL_LOG_FILE=off;ARCGL_SAFE_MODE=1"
+        LABELS "hardware;gl"
+        SKIP_RETURN_CODE 77)
+    add_test(NAME arcgl_clear_semantics_auto_scope COMMAND arcgl_clear_semantics_selftest --auto-scope)
+    set_tests_properties(arcgl_clear_semantics_auto_scope PROPERTIES
+        ENVIRONMENT "ARCGL_CONFIG=;ARCGL_LOG_FILE=off;ARCGL_FRAMEBUFFER_CLEAR_WORKAROUND=auto"
+        LABELS "hardware;gl"
+        SKIP_RETURN_CODE 77)
+    if(TARGET arcgl_probe_dsa_semantics)
+        add_test(NAME arcgl_probe_dsa_semantics COMMAND arcgl_probe_dsa_semantics)
+        set_tests_properties(arcgl_probe_dsa_semantics PROPERTIES
+            LABELS "hardware;gl"
+            SKIP_RETURN_CODE 77)
+    endif()
 endif()

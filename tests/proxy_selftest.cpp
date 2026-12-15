@@ -1,4 +1,4 @@
-// ArcGL proxy self-test: exercises the real arcgl_gl.dll wrapper against the
+﻿// ArcGL proxy self-test: exercises the real arcgl_gl.dll wrapper against the
 // genuine system OpenGL runtime. Exits 77 (skip) when no hardware GL 3.3+ /
 // DSA context is available (for example headless cloud CI).
 #ifndef WIN32_LEAN_AND_MEAN

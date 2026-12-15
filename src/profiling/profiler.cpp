@@ -94,6 +94,29 @@ const char* counterName(Counter counter) {
         case Counter::FramebufferClearWrapped: return "framebuffer_clear_wrapped";
         case Counter::FramebufferClearPassThrough: return "framebuffer_clear_passthrough";
         case Counter::FramebufferWorkaroundNs: return "framebuffer_workaround_ns";
+        case Counter::FramebufferClearRepaired: return "framebuffer_clear_repaired";
+        case Counter::FramebufferClearPassThroughDisabled:
+            return "framebuffer_clear_passthrough_disabled";
+        case Counter::FramebufferClearPassThroughUnsupportedBuffer:
+            return "framebuffer_clear_passthrough_unsupported_buffer";
+        case Counter::FramebufferClearPassThroughInvalidArgument:
+            return "framebuffer_clear_passthrough_invalid_argument";
+        case Counter::FramebufferClearPassThroughUnverifiedProfile:
+            return "framebuffer_clear_passthrough_unverified_profile";
+        case Counter::FramebufferClearPassThroughUnverifiedOperation:
+            return "framebuffer_clear_passthrough_unverified_operation";
+        case Counter::FramebufferClearPassThroughZeroTarget:
+            return "framebuffer_clear_passthrough_zero_target";
+        case Counter::FramebufferClearPassThroughInvalidTarget:
+            return "framebuffer_clear_passthrough_invalid_target";
+        case Counter::FramebufferClearPassThroughAlreadyBound:
+            return "framebuffer_clear_passthrough_already_bound";
+        case Counter::FramebufferClearPassThroughIncompleteFramebuffer:
+            return "framebuffer_clear_passthrough_incomplete_framebuffer";
+        case Counter::FramebufferClearPassThroughFallbackUnavailable:
+            return "framebuffer_clear_passthrough_fallback_unavailable";
+        case Counter::FramebufferClearPassThroughMissingReal:
+            return "framebuffer_clear_passthrough_missing_real";
         case Counter::IndirectCountCalls: return "indirect_count_calls";
         case Counter::IndirectCountForwarded: return "indirect_count_forwarded";
         case Counter::WglGetProcAddressCalls: return "wgl_get_proc_address_calls";

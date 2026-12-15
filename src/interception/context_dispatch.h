@@ -23,6 +23,7 @@ struct ClearDriverApi {
     PfnClearBufferfv clear_buffer_fv = nullptr;
     PfnClearBufferiv clear_buffer_iv = nullptr;
     PfnClearBufferfi clear_buffer_fi = nullptr;
+    PfnCheckNamedFramebufferStatus check_named_framebuffer_status = nullptr;
     bool ready = false;
 };
 

@@ -31,7 +31,7 @@ inline constexpr GLenum kGlVersion = 0x1F02;
 inline constexpr GLenum kGlExtensions = 0x1F03;
 inline constexpr GLenum kGlColor = 0x1800;
 inline constexpr GLenum kGlDepth = 0x1801;
-inline constexpr GLenum kGlStencil = 0x0B90;
+inline constexpr GLenum kGlStencil = 0x1802;
 inline constexpr GLenum kGlDepthStencil = 0x84F9;
 inline constexpr GLenum kGlDrawFramebuffer = 0x8CA9;
 inline constexpr GLenum kGlReadFramebuffer = 0x8CA8;
@@ -50,6 +50,7 @@ using PfnClearNamedFramebufferfv = void (APIENTRY*)(GLuint, GLenum, GLint, const
 using PfnClearNamedFramebufferiv = void (APIENTRY*)(GLuint, GLenum, GLint, const GLint*);
 using PfnClearNamedFramebufferuiv = void (APIENTRY*)(GLuint, GLenum, GLint, const GLuint*);
 using PfnClearNamedFramebufferfi = void (APIENTRY*)(GLuint, GLenum, GLint, GLfloat, GLint);
+using PfnCheckNamedFramebufferStatus = GLenum (APIENTRY*)(GLuint, GLenum);
 using PfnMultiDrawElementsIndirectCount =
     void (APIENTRY*)(GLenum, GLenum, const void*, GLintptr, GLsizei, GLsizei);
 using PfnMultiDrawElementsIndirect = void (APIENTRY*)(GLenum, GLenum, const void*, GLsizei, GLsizei);
