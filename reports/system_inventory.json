@@ -1,0 +1,510 @@
+﻿{
+    "schema":  "arcgl.system_inventory.v1",
+    "collectedAtUtc":  "2026-12-15T16:49:15Z",
+    "os":  {
+               "caption":  "Microsoft Windows 11 Pro",
+               "version":  "10.0.26300",
+               "build":  26300,
+               "architecture":  "64 bits",
+               "locale":  "0416",
+               "timestamp":  "2026-12-15T16:49:15.1653913Z"
+           },
+    "system":  {
+                   "manufacturer":  "Gigabyte Technology Co., Ltd.",
+                   "model":  "A320M-S2H"
+               },
+    "cpu":  {
+                "name":  "AMD Ryzen 7 5700X 8-Core Processor",
+                "manufacturer":  "AuthenticAMD",
+                "physicalCores":  8,
+                "logicalProcessors":  16,
+                "maxClockMHz":  3401,
+                "virtualizationFirmwareEnabled":  true
+            },
+    "memory":  {
+                   "totalPhysicalGB":  15.93,
+                   "visiblePhysicalGB":  15.93,
+                   "freePhysicalGB":  9.95,
+                   "modules":  [
+                                   {
+                                       "capacityGB":  8,
+                                       "speedMTs":  3200,
+                                       "configuredClockMHz":  3200,
+                                       "manufacturer":  "Kingston",
+                                       "partNumber":  "HX432C16FB/8        "
+                                   },
+                                   {
+                                       "capacityGB":  8,
+                                       "speedMTs":  3200,
+                                       "configuredClockMHz":  3200,
+                                       "manufacturer":  "Kingston",
+                                       "partNumber":  "HX432C16FB/8        "
+                                   }
+                               ]
+               },
+    "display":  {
+                    "currentResolution":  "x",
+                    "refreshRateHz":  null,
+                    "gpus":  [
+                                 {
+                                     "name":  "Intel(R) Arc(TM) B580 Graphics",
+                                     "pnpDeviceId":  "PCI\\VEN_8086\u0026DEV_E20B\u0026SUBSYS_80696688\u0026REV_00\\6\u002631D98C09\u00260\u002600080019",
+                                     "vendor":  "Intel",
+                                     "driverVersion":  "32.0.101.8991",
+                                     "driverDate":  "2026-08-23",
+                                     "status":  "OK",
+                                     "vramBytesFromRegistry":  12884901888,
+                                     "vramGBFromRegistry":  12,
+                                     "pciLink":  {
+                                                     "currentGeneration":  null,
+                                                     "currentWidth":  null,
+                                                     "maxGeneration":  null,
+                                                     "maxWidth":  null,
+                                                     "note":  "Not exposed reliably by Win32_* or the display class registry on this system."
+                                                 },
+                                     "rebar":  {
+                                                   "supported":  null,
+                                                   "enabled":  null,
+                                                   "note":  "Not reliably detectable through standard Win32 API/registry here; requires vendor utility or UEFI/PCI configuration access."
+                                               }
+                                 }
+                             ]
+                },
+    "toolchain":  {
+                      "msvc":  {
+                                   "installed":  false,
+                                   "installations":  [
+
+                                                     ]
+                               },
+                      "windowsSdk":  {
+                                         "installed":  false,
+                                         "versions":  [
+
+                                                      ]
+                                     },
+                      "cmake":  {
+                                    "path":  "C:\\Users\\Gustavo\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\\mingw64\\bin\\cmake.exe",
+                                    "version":  "cmake version 4.4.4\r\n\r\nCMake suite maintained and supported by Kitware (kitware.com/cmake)."
+                                },
+                      "ninja":  {
+                                    "path":  "C:\\Users\\Gustavo\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\\mingw64\\bin\\ninja.exe",
+                                    "version":  "1.13.2"
+                                },
+                      "git":  {
+                                  "path":  "C:\\Program Files\\Git\\cmd\\git.exe",
+                                  "version":  "git version 2.56.1.windows.1"
+                              },
+                      "python":  {
+                                     "path":  "C:\\Users\\Gustavo\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+                                     "version":  "Python 3.13.17"
+                                 },
+                      "gccDiagnosticOnly":  {
+                                                "path":  "C:\\Users\\Gustavo\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\\mingw64\\bin\\gcc.exe",
+                                                "version":  "gcc.exe (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 16.2.0\r\nCopyright (C) 2026 Free Software Foundation, Inc.\r\nThis is free software; see the source for copying conditions.  There is NO\r\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+                                            },
+                      "gppDiagnosticOnly":  {
+                                                "path":  "C:\\Users\\Gustavo\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\\mingw64\\bin\\g++.exe",
+                                                "version":  "g++.exe (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 16.2.0\r\nCopyright (C) 2026 Free Software Foundation, Inc.\r\nThis is free software; see the source for copying conditions.  There is NO\r\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+                                            },
+                      "clang":  null
+                  },
+    "prism":  {
+                  "installed":  true,
+                  "instances":  [
+                                    {
+                                        "id":  "Everything Voxy",
+                                        "managedPack":  "Everything Voxy",
+                                        "managedPackVersion":  "Everything Voxy 1.3.9-26.2",
+                                        "javaPathIsOverride":  true,
+                                        "javaVersion":  "25.0.5.1",
+                                        "javaVendor":  "Microsoft",
+                                        "maxMemoryMB":  "8192",
+                                        "components":  [
+                                                           {
+                                                               "uid":  "org.lwjgl3",
+                                                               "version":  "3.4.1"
+                                                           },
+                                                           {
+                                                               "uid":  "net.minecraft",
+                                                               "version":  "26.2"
+                                                           },
+                                                           {
+                                                               "uid":  "net.fabricmc.intermediary",
+                                                               "version":  "26.2"
+                                                           },
+                                                           {
+                                                               "uid":  "net.fabricmc.fabric-loader",
+                                                               "version":  "0.19.5"
+                                                           }
+                                                       ],
+                                        "mods":  [
+                                                     {
+                                                         "file":  "BadOptimizations-2.4.1-26.2-fabric.jar",
+                                                         "bytes":  60709
+                                                     },
+                                                     {
+                                                         "file":  "c2me-fabric-mc26.2-0.4.2-alpha.0.60.jar",
+                                                         "bytes":  3843816
+                                                     },
+                                                     {
+                                                         "file":  "cloth-config-26.2.155.jar",
+                                                         "bytes":  1135186
+                                                     },
+                                                     {
+                                                         "file":  "cull-fewer-leaves-1.1.2+26.1-fabric.jar",
+                                                         "bytes":  409798
+                                                     },
+                                                     {
+                                                         "file":  "dynamic-fps-3.11.9+minecraft-26.2.0-fabric.jar",
+                                                         "bytes":  188740
+                                                     },
+                                                     {
+                                                         "file":  "entityculling-fabric-1.11.3-mc26.2.jar",
+                                                         "bytes":  1508596
+                                                     },
+                                                     {
+                                                         "file":  "fabric-api-0.161.0+26.2.jar",
+                                                         "bytes":  2566123
+                                                     },
+                                                     {
+                                                         "file":  "fabric-language-kotlin-1.14.2+kotlin.2.4.21.jar",
+                                                         "bytes":  8142878
+                                                     },
+                                                     {
+                                                         "file":  "ferritecore-9.0.0-fabric.jar",
+                                                         "bytes":  72677
+                                                     },
+                                                     {
+                                                         "file":  "fzzy_config-0.7.7+26.2.jar",
+                                                         "bytes":  2395514
+                                                     },
+                                                     {
+                                                         "file":  "ImmediatelyFast-Fabric-1.16.5+26.2.jar",
+                                                         "bytes":  100500
+                                                     },
+                                                     {
+                                                         "file":  "iris-fabric-1.11.2+mc26.2.jar",
+                                                         "bytes":  2820763
+                                                     },
+                                                     {
+                                                         "file":  "lithium-fabric-0.25.3+mc26.2.jar",
+                                                         "bytes":  912850
+                                                     },
+                                                     {
+                                                         "file":  "modernfix-5.27.19-build.2.jar",
+                                                         "bytes":  1173963
+                                                     },
+                                                     {
+                                                         "file":  "modmenu-20.0.3.jar",
+                                                         "bytes":  616919
+                                                     },
+                                                     {
+                                                         "file":  "obe+26.2-1.2.0.jar",
+                                                         "bytes":  232438
+                                                     },
+                                                     {
+                                                         "file":  "particle_core-0.3.3+fix1+26.2.jar",
+                                                         "bytes":  141191
+                                                     },
+                                                     {
+                                                         "file":  "placeholder-api-3.1.0-beta.1+26.2.jar",
+                                                         "bytes":  254973
+                                                     },
+                                                     {
+                                                         "file":  "reeses-sodium-options-fabric-2.2.3+mc26.2.jar",
+                                                         "bytes":  259465
+                                                     },
+                                                     {
+                                                         "file":  "ScalableLux-0.2.1+fabric.2b08348-all.jar",
+                                                         "bytes":  183405
+                                                     },
+                                                     {
+                                                         "file":  "sodium-fabric-0.9.1+mc26.2.jar",
+                                                         "bytes":  1834384
+                                                     },
+                                                     {
+                                                         "file":  "Voxy SeedGen 0.3.1 26.2 Fabric.jar",
+                                                         "bytes":  1359660
+                                                     },
+                                                     {
+                                                         "file":  "voxy-0.2.19-beta.jar",
+                                                         "bytes":  12662161
+                                                     },
+                                                     {
+                                                         "file":  "zconfig-1.0.0+26.x.jar",
+                                                         "bytes":  405423
+                                                     },
+                                                     {
+                                                         "file":  "zfastnoise-1.1.1+26.2.jar",
+                                                         "bytes":  52154
+                                                     },
+                                                     {
+                                                         "file":  "zfastsurface-1.0.0+26.2.jar",
+                                                         "bytes":  38154
+                                                     }
+                                                 ],
+                                        "saves":  [
+                                                      {
+                                                          "name":  "New World",
+                                                          "sizeMB":  294.4
+                                                      }
+                                                  ],
+                                        "shaderpacks":  [
+                                                            "Alpha Piscium v1.10.0.zip",
+                                                            "Bloop-1.8.0-Alpha-3.zip",
+                                                            "BSL_v10.1.8.zip",
+                                                            "ComplementaryReimagined_r5.9.3.zip",
+                                                            "Glimmer-v1.5.2.zip",
+                                                            "I Like Vanilla v1.5.0b.zip",
+                                                            "Just Colored Lighting (1.0.2).zip",
+                                                            "MakeUp-UltraFast-9.6.zip",
+                                                            "Mellow v3.4.1a.zip",
+                                                            "photon_v1.4.zip",
+                                                            "Solas Shader V3.8.zip"
+                                                        ]
+                                    },
+                                    {
+                                        "id":  "Fabulously Optimized",
+                                        "managedPack":  "Fabulously Optimized",
+                                        "managedPackVersion":  "16.0.0-alpha.2 for 26.4",
+                                        "javaPathIsOverride":  true,
+                                        "javaVersion":  "25.0.5.1",
+                                        "javaVendor":  "Microsoft",
+                                        "maxMemoryMB":  "4096",
+                                        "components":  [
+                                                           {
+                                                               "uid":  "org.lwjgl3",
+                                                               "version":  "3.4.3-mojang"
+                                                           },
+                                                           {
+                                                               "uid":  "net.minecraft",
+                                                               "version":  "26.4"
+                                                           },
+                                                           {
+                                                               "uid":  "net.fabricmc.intermediary",
+                                                               "version":  "26.4"
+                                                           },
+                                                           {
+                                                               "uid":  "net.fabricmc.fabric-loader",
+                                                               "version":  "0.20.1"
+                                                           }
+                                                       ],
+                                        "mods":  [
+                                                     {
+                                                         "file":  "animatica-0.7.1-beta.1-26.4-fabric.jar",
+                                                         "bytes":  132810
+                                                     },
+                                                     {
+                                                         "file":  "bbe-fabric-1.4.1-mc26.4.jar",
+                                                         "bytes":  207969
+                                                     },
+                                                     {
+                                                         "file":  "BetterGrassify-1.8.8+fabric.26.3.jar",
+                                                         "bytes":  89214
+                                                     },
+                                                     {
+                                                         "file":  "bettermounthud-1.3.1.jar",
+                                                         "bytes":  20780
+                                                     },
+                                                     {
+                                                         "file":  "cape-provider-6.1.0.jar",
+                                                         "bytes":  243469
+                                                     },
+                                                     {
+                                                         "file":  "cloth-config-fabric-26.4.162.jar",
+                                                         "bytes":  1133306
+                                                     },
+                                                     {
+                                                         "file":  "ConfigManager-fabric-26.4-1.2.0.jar",
+                                                         "bytes":  87372
+                                                     },
+                                                     {
+                                                         "file":  "continuity-3.0.1+26.3.jar",
+                                                         "bytes":  1002033
+                                                     },
+                                                     {
+                                                         "file":  "controlify-4.0.0-mc26.4-universal.jar",
+                                                         "bytes":  7525984
+                                                     },
+                                                     {
+                                                         "file":  "CrashAssistant-fabric-26.4-1.11.15.jar",
+                                                         "bytes":  3469100
+                                                     },
+                                                     {
+                                                         "file":  "cwb-5.0.0+26.3.jar",
+                                                         "bytes":  95121
+                                                     },
+                                                     {
+                                                         "file":  "debugify-26.4.0.0.jar",
+                                                         "bytes":  348709
+                                                     },
+                                                     {
+                                                         "file":  "dynamic-fps-3.11.11-minecraft-26.4.0-fabric.jar",
+                                                         "bytes":  189539
+                                                     },
+                                                     {
+                                                         "file":  "entity_model_features-3.3.16-26.4-fabric.jar",
+                                                         "bytes":  686204
+                                                     },
+                                                     {
+                                                         "file":  "entity_texture_features-7.2.9-26.4-fabric.jar",
+                                                         "bytes":  813289
+                                                     },
+                                                     {
+                                                         "file":  "entityculling-fabric-1.12.3-mc26.4.jar",
+                                                         "bytes":  1525850
+                                                     },
+                                                     {
+                                                         "file":  "fabric-api-0.169.3-26.4.1.jar",
+                                                         "bytes":  1838714
+                                                     },
+                                                     {
+                                                         "file":  "fabric-language-kotlin-1.14.4-kotlin.2.5.0.jar",
+                                                         "bytes":  8344584
+                                                     },
+                                                     {
+                                                         "file":  "ferritecore-9.0.0-fabric.jar",
+                                                         "bytes":  72677
+                                                     },
+                                                     {
+                                                         "file":  "forgeconfigapiport-v26.4.1-mc26.4.x-fabric.jar",
+                                                         "bytes":  607951
+                                                     },
+                                                     {
+                                                         "file":  "ImmediatelyFast-Fabric-1.18.0-26.4.jar",
+                                                         "bytes":  105392
+                                                     },
+                                                     {
+                                                         "file":  "iris-fabric-1.12.4-mc26.4.jar",
+                                                         "bytes":  3346045
+                                                     },
+                                                     {
+                                                         "file":  "Ixeris-4.7.0-26.4-fabric.jar",
+                                                         "bytes":  769442
+                                                     },
+                                                     {
+                                                         "file":  "lambdynamiclights-4.14.0-26.4.jar",
+                                                         "bytes":  1351583
+                                                     },
+                                                     {
+                                                         "file":  "lithium-fabric-0.27.0-mc26.4.jar",
+                                                         "bytes":  922379
+                                                     },
+                                                     {
+                                                         "file":  "main-menu-credits-1.4.1-26.4-universal.jar",
+                                                         "bytes":  31287
+                                                     },
+                                                     {
+                                                         "file":  "mixintrace-1.0-26.1-universal.jar",
+                                                         "bytes":  7167
+                                                     },
+                                                     {
+                                                         "file":  "modernfix-5.27.21-build.2.jar",
+                                                         "bytes":  1179904
+                                                     },
+                                                     {
+                                                         "file":  "modmenu-22.0.0-rc.1.jar",
+                                                         "bytes":  897364
+                                                     },
+                                                     {
+                                                         "file":  "morechathistory-2.0.0.jar",
+                                                         "bytes":  3773
+                                                     },
+                                                     {
+                                                         "file":  "moreculling-fabric-26.4-1.10.0-beta.1.jar",
+                                                         "bytes":  297068
+                                                     },
+                                                     {
+                                                         "file":  "placeholder-api-3.1.0-beta.1+26.2.jar",
+                                                         "bytes":  254973
+                                                     },
+                                                     {
+                                                         "file":  "reeses-sodium-options-fabric-2.2.9-mc26.4.jar",
+                                                         "bytes":  251176
+                                                     },
+                                                     {
+                                                         "file":  "renice-shot-1.3.0+mc26.4.jar",
+                                                         "bytes":  51823
+                                                     },
+                                                     {
+                                                         "file":  "sodium-extra-fabric-0.9.9-mc26.4.jar",
+                                                         "bytes":  484374
+                                                     },
+                                                     {
+                                                         "file":  "sodium-fabric-0.9.4-mc26.4.jar",
+                                                         "bytes":  2228088
+                                                     },
+                                                     {
+                                                         "file":  "yet_another_config_lib_v3-3.9.12-26.4-fabric.jar",
+                                                         "bytes":  1127546
+                                                     },
+                                                     {
+                                                         "file":  "zoomify-2.17.2-mc26.4-universal.jar",
+                                                         "bytes":  580211
+                                                     }
+                                                 ],
+                                        "saves":  [
+                                                      {
+                                                          "name":  "New World",
+                                                          "sizeMB":  187.6
+                                                      },
+                                                      {
+                                                          "name":  "New World (1)",
+                                                          "sizeMB":  70.7
+                                                      }
+                                                  ],
+                                        "shaderpacks":  [
+                                                            "Bliss_v2.1.2_(Chocapic13_Shaders_edit).zip",
+                                                            "BSL_v10.1.9.zip",
+                                                            "ComplementaryReimagined_r5.10.1.zip",
+                                                            "ComplementaryUnbound_r5.10.1.zip",
+                                                            "MakeUp-UltraFast-9.6b.zip",
+                                                            "photon_v1.4.zip",
+                                                            "Ray-0.1.0a0-32fd0a4-nightly.zip",
+                                                            "rethinking-voxels_r0.1-beta9.zip",
+                                                            "Solas Shader V3.9.zip"
+                                                        ]
+                                    }
+                                ],
+                  "java":  [
+                               {
+                                   "component":  "java-runtime-epsilon",
+                                   "versionLine":  "unknown",
+                                   "architecture":  null
+                               }
+                           ],
+                  "shaderpacks":  [
+
+                                  ],
+                  "notes":  [
+
+                            ],
+                  "launcher":  {
+                                   "version":  {
+                                                   "fileVersion":  "12.0.0.0",
+                                                   "productVersion":  "12.0.0.0"
+                                               }
+                               }
+              },
+    "gl":  null,
+    "observability":  {
+                          "presentMonService":  null,
+                          "presentMonCli":  [
+                                                "PresentMon-1.10.0-x64.exe",
+                                                "PresentMon-2.3.1-x64-DLSS4.exe",
+                                                "PresentMon-2.3.1-x64.exe"
+                                            ],
+                          "wpr":  "C:\\WINDOWS\\system32\\wpr.exe",
+                          "gpuZ":  true,
+                          "msiAfterburner":  true,
+                          "rtss":  true,
+                          "intelGpa":  [
+
+                                       ]
+                      },
+    "sources":  {
+                    "discovery":  "scripts/discover_system.ps1",
+                    "openGlProbe":  "build/\u003cconfig\u003e/arcgl_probe.exe --json"
+                }
+}

@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.arcgl.diagnostics.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "MinecraftFrameMixin",
+    "MinecraftWindowMixin",
+    "WindowHeadlessMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

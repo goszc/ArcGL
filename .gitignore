@@ -1,0 +1,57 @@
+# Local tool downloads (Gradle/JDK/tools; never committed)
+.tools/
+.gradle/
+__pycache__/
+*.pyc
+
+# Build outputs
+build/
+out/
+cmake-build-*/
+CMakeUserPresets.json
+*.obj
+*.o
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.dll
+*.exe
+*.so
+*.dylib
+*.a
+*.class
+*.jar
+!integrations/minecraft/gradle/wrapper/gradle-wrapper.jar
+
+# Local / raw evidence (never publish raw logs, saves, tokens or absolute user paths)
+reports/local/
+prism-data/
+artifacts/local/
+*.log
+*.csv
+*.etl
+*.wprp
+*.wprings
+*.msixbundle
+
+# Isolated Minecraft / Prism sandbox
+instances/
+sandbox/
+run/
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+Thumbs.db
+.DS_Store
+
+# Secrets
+.env
+*.pfx
+*.pem
+*.key
+accounts.json

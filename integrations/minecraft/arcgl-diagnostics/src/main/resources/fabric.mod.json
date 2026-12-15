@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "arcgl-diagnostics",
+  "version": "${version}",
+  "name": "ArcGL Diagnostics",
+  "description": "Localhost-only diagnostics, deterministic camera/world control, frame telemetry and benchmark instrumentation for ArcGL on Minecraft 26.2.",
+  "authors": [
+    "ArcGL contributors"
+  ],
+  "contact": {
+    "sources": "https://github.com/goszc/ArcGL"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.arcgl.diagnostics.ArcGlDiagnostics"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "arcgl_diagnostics.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

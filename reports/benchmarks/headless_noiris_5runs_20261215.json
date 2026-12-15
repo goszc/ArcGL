@@ -1,0 +1,418 @@
+{
+  "schema": "arcgl.benchmark.summary.v1",
+  "created_at_utc": "2026-12-15T18:22:00Z",
+  "commit_sha": "3907d3aa",
+  "branch": "feat/headless-diagnostics-harness",
+  "gpu": "Intel(R) Arc(TM) B580 Graphics",
+  "driver": "32.0.101.8991",
+  "windows": "11 build 26300",
+  "minecraft": "26.2",
+  "fabric_loader": "0.19.5",
+  "voxy": "0.2.19-beta",
+  "sodium": "0.9.1",
+  "iris": "1.11.2 (shaders off)",
+  "resolution": "1280x720 hidden",
+  "test_profile": {
+    "fullscreen": false,
+    "vsync": false,
+    "max_fps": 260,
+    "render_distance": 8,
+    "simulation_distance": 8,
+    "pause_on_lost_focus": false,
+    "inactivity_fps_limit": "minimized",
+    "dynamic_fps": "disabled",
+    "duration_ms": 5000,
+    "warmup_ms": 3000,
+    "camera": [
+      -2.4,
+      110.0,
+      244.9,
+      180.0,
+      15.0
+    ]
+  },
+  "method": "5 sequential in-process runs per configuration in one hidden-window launch; NOT alternated between configurations; raw data local only",
+  "groups": {
+    "native_no_arcgl": {
+      "runs": [
+        {
+          "frames": 652,
+          "avg_fps": 130.18232213915113,
+          "median_fps": 134.68194857843204,
+          "low_1pct_fps": 91.18715251181524,
+          "low_0_1pct_fps": 86.27904368307982,
+          "frame_time_ms": {
+            "avg": 7.6815345092024545,
+            "median": 7.4249,
+            "p95": 9.64933,
+            "p99": 10.47202,
+            "p999": 11.333545600000019,
+            "min": 5.6025,
+            "max": 11.5903
+          },
+          "gpu_time_ms": {
+            "available": true,
+            "samples": 651,
+            "avg_ms": 6.631020749615976,
+            "p50_ms": 6.50234,
+            "p95_ms": 8.14554,
+            "p99_ms": 8.786024,
+            "method": "asynchronous GL_TIME_ELAPSED query pool around Minecraft.renderFrame; no glFinish"
+          },
+          "render_cpu_ms": {
+            "avg": 7.51823726993865,
+            "median": 7.2917,
+            "p95": 9.349065,
+            "p99": 10.162359,
+            "p999": 10.899281300000014,
+            "min": 5.5882,
+            "max": 11.1035
+          }
+        },
+        {
+          "frames": 656,
+          "avg_fps": 131.08223571942966,
+          "median_fps": 136.3521703856721,
+          "low_1pct_fps": 91.97818802969581,
+          "low_0_1pct_fps": 82.02772537117546,
+          "frame_time_ms": {
+            "avg": 7.628798780487805,
+            "median": 7.33395,
+            "p95": 9.57535,
+            "p99": 10.40897,
+            "p999": 11.588072500000024,
+            "min": 5.5806,
+            "max": 12.191
+          },
+          "gpu_time_ms": {
+            "available": true,
+            "samples": 655,
+            "avg_ms": 6.5709904,
+            "p50_ms": 6.480552,
+            "p95_ms": 8.039210399999998,
+            "p99_ms": 8.855021760000009,
+            "method": "asynchronous GL_TIME_ELAPSED query pool around Minecraft.renderFrame; no glFinish"
+          },
+          "render_cpu_ms": {
+            "avg": 7.462298475609756,
+            "median": 7.25765,
+            "p95": 9.267175,
+            "p99": 10.037135,
+            "p999": 10.657335000000025,
+            "min": 5.5638,
+            "max": 11.2226
+          }
+        },
+        {
+          "frames": 656,
+          "avg_fps": 131.121521147163,
+          "median_fps": 134.4131187203871,
+          "low_1pct_fps": 89.69207429578908,
+          "low_0_1pct_fps": 84.960323528912,
+          "frame_time_ms": {
+            "avg": 7.626513109756098,
+            "median": 7.43975,
+            "p95": 9.671475,
+            "p99": 10.73914500000001,
+            "p999": 11.440014500000013,
+            "min": 5.4923,
+            "max": 11.7702
+          },
+          "gpu_time_ms": {
+            "available": true,
+            "samples": 655,
+            "avg_ms": 6.605663444274809,
+            "p50_ms": 6.525636,
+            "p95_ms": 8.0051608,
+            "p99_ms": 9.184273280000001,
+            "method": "asynchronous GL_TIME_ELAPSED query pool around Minecraft.renderFrame; no glFinish"
+          },
+          "render_cpu_ms": {
+            "avg": 7.45993125,
+            "median": 7.3026,
+            "p95": 9.269375,
+            "p99": 9.73127,
+            "p999": 10.281993000000003,
+            "min": 5.4758,
+            "max": 10.3864
+          }
+        },
+        {
+          "frames": 661,
+          "avg_fps": 131.9139077551388,
+          "median_fps": 135.44813013856344,
+          "low_1pct_fps": 91.45114679738084,
+          "low_0_1pct_fps": 87.95461541844408,
+          "frame_time_ms": {
+            "avg": 7.580701815431165,
+            "median": 7.3829,
+            "p95": 9.4109,
+            "p99": 10.520279999999998,
+            "p999": 11.36125,
+            "min": 5.7872,
+            "max": 11.3695
+          },
+          "gpu_time_ms": {
+            "available": true,
+            "samples": 660,
+            "avg_ms": 6.61644683030303,
+            "p50_ms": 6.52054,
+            "p95_ms": 7.924745399999999,
+            "p99_ms": 8.863903879999999,
+            "method": "asynchronous GL_TIME_ELAPSED query pool around Minecraft.renderFrame; no glFinish"
+          },
+          "render_cpu_ms": {
+            "avg": 7.436347503782148,
+            "median": 7.2701,
+            "p95": 9.1337,
+            "p99": 9.936639999999999,
+            "p999": 10.787750000000026,
+            "min": 5.7719,
+            "max": 11.3108
+          }
+        },
+        {
+          "frames": 702,
+          "avg_fps": 140.3187947071271,
+          "median_fps": 141.98192570085828,
+          "low_1pct_fps": 100.63956443196514,
+          "low_0_1pct_fps": 91.21507602776587,
+          "frame_time_ms": {
+            "avg": 7.12662905982906,
+            "median": 7.04315,
+            "p95": 8.79153,
+            "p99": 9.384878,
+            "p999": 10.518876299999986,
+            "min": 5.2504,
+            "max": 10.9631
+          },
+          "gpu_time_ms": {
+            "available": true,
+            "samples": 701,
+            "avg_ms": 6.262802185449358,
+            "p50_ms": 6.229496,
+            "p95_ms": 7.448844,
+            "p99_ms": 8.16218,
+            "method": "asynchronous GL_TIME_ELAPSED query pool around Minecraft.renderFrame; no glFinish"
+          },
+          "render_cpu_ms": {
+            "avg": 6.994408547008547,
+            "median": 6.9075,
+            "p95": 8.4706,
+            "p99": 9.06572,
+            "p999": 9.852293299999968,
+            "min": 5.2383,
+            "max": 10.9155
+          }
+        }
+      ],
+      "aggregate": {
+        "runs": 5,
+        "avg_fps_mean": 132.92375629360194,
+        "avg_fps_sd": 3.737943230695132,
+        "avg_fps_min": 130.18232213915113,
+        "avg_fps_max": 140.3187947071271,
+        "low_1pct_mean": 92.98962521332922,
+        "low_1pct_sd": 3.8995959009895413,
+        "low_0_1pct_mean": 86.48735680587545,
+        "low_0_1pct_sd": 3.058356238133023,
+        "gpu_avg_ms_mean": 6.5373847219286345,
+        "gpu_avg_ms_sd": 0.1387122327157376,
+        "frame_p99_ms_mean": 10.305058600000002,
+        "frame_p99_ms_sd": 0.4733196126169307
+      }
+    },
+    "arcgl_workaround_noiris": {
+      "runs": [
+        {
+          "frames": 689,
+          "avg_fps": 137.61460285474203,
+          "median_fps": 138.6001386001386,
+          "low_1pct_fps": 106.04373546632732,
+          "low_0_1pct_fps": 102.06789556412926,
+          "frame_time_ms": {
+            "avg": 7.266670682148041,
+            "median": 7.215,
+            "p95": 8.58282,
+            "p99": 9.24356,
+            "p999": 9.631385600000003,
+            "min": 5.5659,
+            "max": 9.7974
+          },
+          "gpu_time_ms": {
+            "available": true,
+            "samples": 688,
+            "avg_ms": 6.248111697674418,
+            "p50_ms": 6.187376,
+            "p95_ms": 7.2988577999999995,
+            "p99_ms": 7.8740505999999995,
+            "method": "asynchronous GL_TIME_ELAPSED query pool around Minecraft.renderFrame; no glFinish"
+          },
+          "render_cpu_ms": {
+            "avg": 7.122164005805516,
+            "median": 7.057,
+            "p95": 8.3643,
+            "p99": 8.87734,
+            "p999": 9.465673600000002,
+            "min": 5.5524,
+            "max": 9.502
+          }
+        },
+        {
+          "frames": 681,
+          "avg_fps": 135.91195906691033,
+          "median_fps": 137.6576179725786,
+          "low_1pct_fps": 100.86804154610535,
+          "low_0_1pct_fps": 85.31913622906481,
+          "frame_time_ms": {
+            "avg": 7.357704258443466,
+            "median": 7.2644,
+            "p95": 8.5912,
+            "p99": 9.18216,
+            "p999": 11.082384000000047,
+            "min": 5.693,
+            "max": 11.7207
+          },
+          "gpu_time_ms": {
+            "available": true,
+            "samples": 680,
+            "avg_ms": 6.387463205882352,
+            "p50_ms": 6.343454,
+            "p95_ms": 7.412222999999999,
+            "p99_ms": 7.76295832,
+            "method": "asynchronous GL_TIME_ELAPSED query pool around Minecraft.renderFrame; no glFinish"
+          },
+          "render_cpu_ms": {
+            "avg": 7.220742584434655,
+            "median": 7.1455,
+            "p95": 8.4185,
+            "p99": 9.002580000000005,
+            "p999": 11.047148000000048,
+            "min": 5.5139,
+            "max": 11.706
+          }
+        },
+        {
+          "frames": 723,
+          "avg_fps": 144.56697801088276,
+          "median_fps": 146.42574750344102,
+          "low_1pct_fps": 113.62877762422112,
+          "low_0_1pct_fps": 109.56022525582313,
+          "frame_time_ms": {
+            "avg": 6.917208990318119,
+            "median": 6.8294,
+            "p95": 8.13043,
+            "p99": 8.597194,
+            "p999": 9.022421200000004,
+            "min": 5.4394,
+            "max": 9.1274
+          },
+          "gpu_time_ms": {
+            "available": true,
+            "samples": 722,
+            "avg_ms": 6.000229152354571,
+            "p50_ms": 5.963854,
+            "p95_ms": 7.0216042,
+            "p99_ms": 7.520544719999998,
+            "method": "asynchronous GL_TIME_ELAPSED query pool around Minecraft.renderFrame; no glFinish"
+          },
+          "render_cpu_ms": {
+            "avg": 6.791546058091287,
+            "median": 6.7278,
+            "p95": 7.90646,
+            "p99": 8.444792,
+            "p999": 8.877386800000007,
+            "min": 5.4247,
+            "max": 9.0872
+          }
+        },
+        {
+          "frames": 740,
+          "avg_fps": 147.79839117057205,
+          "median_fps": 149.66811096393747,
+          "low_1pct_fps": 117.09996091788804,
+          "low_0_1pct_fps": 115.7340431687981,
+          "frame_time_ms": {
+            "avg": 6.765973513513514,
+            "median": 6.68145,
+            "p95": 7.956534999999999,
+            "p99": 8.468208,
+            "p999": 8.611752899999999,
+            "min": 5.5273,
+            "max": 8.6405
+          },
+          "gpu_time_ms": {
+            "available": true,
+            "samples": 739,
+            "avg_ms": 5.911464562922869,
+            "p50_ms": 5.864872,
+            "p95_ms": 6.839653599999999,
+            "p99_ms": 7.236457280000001,
+            "method": "asynchronous GL_TIME_ELAPSED query pool around Minecraft.renderFrame; no glFinish"
+          },
+          "render_cpu_ms": {
+            "avg": 6.654542432432432,
+            "median": 6.60275,
+            "p95": 7.763135,
+            "p99": 8.258322000000001,
+            "p999": 8.534559099999997,
+            "min": 5.3539,
+            "max": 8.5738
+          }
+        },
+        {
+          "frames": 756,
+          "avg_fps": 150.95279065285942,
+          "median_fps": 152.99292407726142,
+          "low_1pct_fps": 113.51929686147524,
+          "low_0_1pct_fps": 108.39755888697387,
+          "frame_time_ms": {
+            "avg": 6.624587698412698,
+            "median": 6.53625,
+            "p95": 7.78695,
+            "p99": 8.448380000000002,
+            "p999": 9.2022725,
+            "min": 5.1506,
+            "max": 9.2253
+          },
+          "gpu_time_ms": {
+            "available": true,
+            "samples": 755,
+            "avg_ms": 5.862868656953642,
+            "p50_ms": 5.794672,
+            "p95_ms": 6.838598,
+            "p99_ms": 7.428349760000001,
+            "method": "asynchronous GL_TIME_ELAPSED query pool around Minecraft.renderFrame; no glFinish"
+          },
+          "render_cpu_ms": {
+            "avg": 6.511132804232804,
+            "median": 6.42485,
+            "p95": 7.591875,
+            "p99": 8.20761,
+            "p999": 8.971062000000002,
+            "min": 5.1406,
+            "max": 9.158
+          }
+        }
+      ],
+      "aggregate": {
+        "runs": 5,
+        "avg_fps_mean": 143.3689443511933,
+        "avg_fps_sd": 5.784273231626289,
+        "avg_fps_min": 135.91195906691033,
+        "avg_fps_max": 150.95279065285942,
+        "low_1pct_mean": 110.23196248320342,
+        "low_1pct_sd": 5.91165939101298,
+        "low_0_1pct_mean": 104.21577182095783,
+        "low_0_1pct_sd": 10.396319632762996,
+        "gpu_avg_ms_mean": 6.08202745515757,
+        "gpu_avg_ms_sd": 0.20233052899269258,
+        "frame_p99_ms_mean": 8.7879004,
+        "frame_p99_ms_sd": 0.3512584709011865
+      }
+    }
+  },
+  "decision": "INVESTIGATE",
+  "decision_reason": "non-alternated sequential runs; workaround group ran later and showed monotonic warm-up drift; difference cannot be attributed to ArcGL without alternated launches",
+  "correctness": "captures visually equivalent; standalone native probe confirms driver DSA depth-clear bug"
+}
