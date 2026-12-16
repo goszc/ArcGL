@@ -418,6 +418,7 @@ def update_instance_cfg_text(
     libname_dll: str | None,
     *,
     set_override_java_args: bool = True,
+    raster_election: bool = False,
 ) -> str:
     """Update [General] JvmArgs exactly like scripts/prism_lab_common.ps1.
 
@@ -462,6 +463,10 @@ def update_instance_cfg_text(
         if not raw_dll.strip():
             raise UsageError("libname DLL path must not be empty")
         new_tokens.append(LIBNAME_PREFIX + raw_dll)
+    if any(tok.startswith("-Darcgl.experimental.rasterElection") for tok in new_tokens):
+        raise UsageError("remove preexisting rasterElection override before matrix")
+    if raster_election:
+        new_tokens.append("-Darcgl.experimental.rasterElection=true")
     new_value = join_command_line_tokens(new_tokens)
     new_jvm_line = "JvmArgs=" + qsettings_quote(new_value)
     if jvm_index >= 0:
@@ -529,6 +534,8 @@ def build_arcgl_cfg(variant: str, *, d_flag: Mapping[str, str] | None = None, c_
         assert cfg_c is not None
         key = str(d_flag.get("key"))
         value = str(d_flag.get("value"))
+        if key == "raster_election":
+            return cfg_c
         if key not in EXPERIMENTAL_FLAG_KEYS:
             raise UsageError(f"variant D flag key {key!r} is not one of {', '.join(EXPERIMENTAL_FLAG_KEYS)}")
         if not parse_bool_flag(value):
@@ -562,6 +569,9 @@ def parse_arcgl_cfg_text(text: str) -> dict[str, str]:
 
 
 def resolve_d_flag(flag_spec: str | None, mapping_file: str | None) -> dict[str, str] | None:
+    if flag_spec == "raster_election" and not mapping_file:
+        return {"alias": flag_spec, "key": flag_spec, "value": "1",
+                "description": "Voxy fragment subgroup election (JVM property)"}
     mappings: dict[str, dict[str, str]] = {k: dict(v) for k, v in D_FLAG_MAP.items()}
     if mapping_file:
         path = Path(mapping_file)
@@ -634,6 +644,7 @@ def build_variant_definitions(
             "libname_present": variant in PROVIDER_VARIANTS,
             "jvm_libname_arg": (LIBNAME_PREFIX + libname) if variant in PROVIDER_VARIANTS else None,
             "arcgl_cfg": cfg,
+            "raster_election": bool(variant == "D" and d_flag and d_flag["key"] == "raster_election"),
             "experimental_perf_flag": dict(d_flag) if (variant == "D" and d_flag) else None,
         }
     return defs
@@ -1169,7 +1180,8 @@ def apply_lab_variant(
     original_text = instance_cfg.read_bytes().decode("utf-8-sig")
     libname = variant_def.get("jvm_libname_arg")
     provider = variant in PROVIDER_VARIANTS
-    new_text = update_instance_cfg_text(original_text, libname if provider else None, set_override_java_args=provider)
+    new_text = update_instance_cfg_text(original_text, libname if provider else None, set_override_java_args=provider,
+                                        raster_election=bool(variant_def.get("raster_election")))
     instance_cfg.write_bytes(new_text.encode("utf-8"))
     cfg_text = None
     cfg_dict = variant_def.get("arcgl_cfg")
@@ -1486,7 +1498,7 @@ examples:
     parser.add_argument("--variants", default="A,C", help="comma-separated variants (default: A,C; max 4 unique, at least 2)")
     parser.add_argument("--blocks", type=int, default=DEFAULT_BLOCKS, help=f"mirrored randomized blocks (default {DEFAULT_BLOCKS}; each block = 2 launches per variant)")
     parser.add_argument("--seed", type=int, default=None, help="schedule RNG seed (default: generated and persisted before running)")
-    parser.add_argument("--d-flag", default=None, help="variant D experimental flag alias or key=value (built-ins: indirect_draw_workaround, state_cache, shader_cache, experimental)")
+    parser.add_argument("--d-flag", default=None, help="variant D experimental flag alias or key=value (built-ins: raster_election, indirect_draw_workaround, state_cache, shader_cache, experimental)")
     parser.add_argument("--d-flag-map", default=None, metavar="JSON", help="optional JSON mapping file alias -> {key, value} for --d-flag")
     parser.add_argument("--c-workaround", choices=("auto", "on"), default="auto", help="variant C framebuffer_clear_workaround mode (default: auto)")
     parser.add_argument("--dll", default=None, metavar="PATH", help="absolute/relative path to ArcGL proxy DLL (required; arcgl.cfg is written next to it for B/C/D)")
@@ -1656,7 +1668,8 @@ def summarize_planned_variant(original_text: str, variant_def: Mapping[str, Any]
     variant = variant_def["variant"] if "variant" in variant_def else None
     provider = variant in PROVIDER_VARIANTS if variant else bool(variant_def.get("libname_present"))
     if provider:
-        updated = update_instance_cfg_text(original_text, variant_def.get("jvm_libname_arg"), set_override_java_args=True)
+        updated = update_instance_cfg_text(original_text, variant_def.get("jvm_libname_arg"), set_override_java_args=True,
+                                           raster_election=bool(variant_def.get("raster_election")))
     else:
         updated = update_instance_cfg_text(original_text, None, set_override_java_args=False)
     return {
@@ -1966,7 +1979,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                     attempt["runtime_identity"] = identity
                     if not runtime_identity.validate(identity, launch["variant"],
                                                      manifest["inputs"]["dll"]["sha256"],
-                                                     attempt["variant_applied"].get("arcgl_cfg_sha256")):
+                                                     attempt["variant_applied"].get("arcgl_cfg_sha256"),
+                                                     definition.get("raster_election", False)):
                         attempt["exclusion_reasons"].append("runtime_identity_mismatch")
                     attempt["readiness"] = evaluated["readiness"]
                     attempt["result_summary"] = evaluated["summary"]

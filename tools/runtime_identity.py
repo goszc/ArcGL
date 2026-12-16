@@ -80,6 +80,14 @@ def capture(instance, pid, scenario, hardware):
     else:
         lane = {"provider": "native", "provider_config": "native"}
     options = re.sub(r'-Dorg\.lwjgl\.opengl\.libname=[^"\s]+', '', args)
+    flag = "-Darcgl.experimental.rasterElection=true"
+    if flag in options.strip('"').split():
+        proof = "RasterTrial sha=665d97570682bc922011c2252d17d41995706178e546a692a3614b9686cf1873 enabled=true"
+        log = (game / "logs/latest.log").read_text(encoding="utf-8", errors="replace")
+        if proof not in log or "RasterTrial sha=" in log.replace(proof, ""):
+            raise ValueError("missing or inconsistent raster shader activation")
+        lane["raster_election"] = digest(proof)
+        options = " ".join(t for t in options.strip('"').split() if t != flag)
     identity.update(java=file_hash(java), jvm=file_hash(jvm),
                     driver=digest([file_hash(driver), hardware["gl_version"]]),
                     mods=digest(jars), settings=config_identity(game), scenario=digest(scenario),
@@ -87,7 +95,7 @@ def capture(instance, pid, scenario, hardware):
     return {"common": identity, "lane": lane, "sha256": digest([identity, lane])}
 
 
-def validate(record, variant, dll_hash, cfg_hash):
+def validate(record, variant, dll_hash, cfg_hash, raster=False):
     if not isinstance(record, dict):
         return False
     common, lane = record.get("common"), record.get("lane")
@@ -98,5 +106,10 @@ def validate(record, variant, dll_hash, cfg_hash):
         expected = dict.fromkeys(LANE, "native")
     elif not all(re.fullmatch("[a-f0-9]{64}", str(v)) for v in expected.values()):
         return False
+    if raster:
+        if variant != "D":
+            return False
+        expected["raster_election"] = digest(
+            "RasterTrial sha=665d97570682bc922011c2252d17d41995706178e546a692a3614b9686cf1873 enabled=true")
     return (set(common) == COMMON and all(re.fullmatch("[a-f0-9]{64}", str(v)) for v in common.values())
             and lane == expected and record.get("sha256") == digest([common, lane]))
