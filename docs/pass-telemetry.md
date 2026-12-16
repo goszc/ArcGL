@@ -129,7 +129,7 @@ Per GL context (reset on context identity change):
   (and once, non-blocking, when a job finalizes).
 - **Sampling:** `SAMPLE_EVERY` (default 4) spreads marker work over frames;
   raw data is never flushed per frame. Memory is bounded: live ring 8192 rows,
-  job buffer 16384 rows, counter snapshots 4096 rows, plus the fixed 16-capture
+  job buffer 98304 rows, counter snapshots 4096 rows, plus the fixed 16-capture
   queue; raw buffers are copied to the finalization worker and released.
 - **Intervals:** every pass interval is assembled from a START marker (`HEAD`
   of the hooked method) and an END marker (`RETURN` of the same invocation).

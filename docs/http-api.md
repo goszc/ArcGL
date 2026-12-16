@@ -616,7 +616,7 @@ stateDiagram-v2
 - Sample caps: 262,144 frame samples (excess counted in
   `frames_dropped_buffer_full`, newer frames still end the job on time) and
   32,768 accepted GPU samples. Pass profiling caps live ring at 8192 rows, job
-  pass rows at 16384 (`rows_dropped_buffer_full`), counter snapshots at 4096
+  pass rows at 98304 (`rows_dropped_buffer_full`), counter snapshots at 4096
   rows and query state at 512 objects / 16 captures / 48 markers per sampled
   frame. Raw pass buffers are released after finalization; only summaries stay
   in memory for retained jobs.
@@ -819,7 +819,7 @@ python tools/arcgl_diag.py --session "$sessionPath" quit
 - **Bounded resources:** 16 KiB headers, 64 KiB bodies, 256-char paths, 5 s
   socket timeout, 32 retained jobs, 262,144/32,768 benchmark samples, 256
   error entries, 512 deduplicated debug messages, 8192/4096 telemetry ring
-  entries, pass live ring 8192 rows, job pass rows 16384, counter snapshots
+  entries, pass live ring 8192 rows, job pass rows 98304, counter snapshots
   4096 rows, pass query pool 512 objects across at most 16 in-flight captures
   with 48 markers/frame. Long operations are asynchronous jobs; the render
   thread is never blocked on HTTP or GPU readback. The CLI caps responses at
