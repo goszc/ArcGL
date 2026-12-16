@@ -312,8 +312,15 @@
             "improvement_pct": 1.9641,
             "ci_low_pct": -10.0259,
             "ci_high_pct": 15.552,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20262224,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -5.115442484528188,
+              "improvement_pct_ci_high": 10.3953476899727,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "low_1pct_fps": {
@@ -321,8 +328,15 @@
             "improvement_pct": -2.7111,
             "ci_low_pct": -28.1364,
             "ci_high_pct": 31.7099,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20263233,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -21.0239148646164,
+              "improvement_pct_ci_high": 12.999966398928997,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "low_0_1pct_fps": {
@@ -330,8 +344,15 @@
             "improvement_pct": 2.6668,
             "ci_low_pct": -35.3472,
             "ci_high_pct": 63.0319,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20264242,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -20.504497829322432,
+              "improvement_pct_ci_high": 36.96064098754756,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "frame_time_p99_ms": {
@@ -339,8 +360,15 @@
             "improvement_pct": -3.4294,
             "ci_low_pct": -27.4182,
             "ci_high_pct": 28.4879,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20265251,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -21.412127026547566,
+              "improvement_pct_ci_high": 11.105178119047832,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "frame_time_avg_ms": {
@@ -348,8 +376,15 @@
             "improvement_pct": 1.9641,
             "ci_low_pct": -10.0259,
             "ci_high_pct": 15.552,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20266260,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -5.06182120870956,
+              "improvement_pct_ci_high": 10.56008154726078,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "gpu_avg_ms": {
@@ -357,8 +392,15 @@
             "improvement_pct": 1.8111,
             "ci_low_pct": -9.4286,
             "ci_high_pct": 14.4457,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20267269,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -4.813879764131546,
+              "improvement_pct_ci_high": 10.033026386979982,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "render_cpu_avg_ms": {
@@ -366,8 +408,15 @@
             "improvement_pct": 1.9578,
             "ci_low_pct": -9.9047,
             "ci_high_pct": 15.3822,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20268278,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -4.785616877700683,
+              "improvement_pct_ci_high": 10.417788897975155,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           }
         },
@@ -416,8 +465,15 @@
             "improvement_pct": 2.9322,
             "ci_low_pct": -5.2059,
             "ci_high_pct": 11.769,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20262224,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -1.1522456330645858,
+              "improvement_pct_ci_high": 8.647332412295183,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "low_1pct_fps": {
@@ -425,8 +481,15 @@
             "improvement_pct": 2.1107,
             "ci_low_pct": -15.2976,
             "ci_high_pct": 23.0969,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20263233,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -9.003542552980937,
+              "improvement_pct_ci_high": 14.760728212327546,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "low_0_1pct_fps": {
@@ -434,8 +497,15 @@
             "improvement_pct": 12.7627,
             "ci_low_pct": -23.0551,
             "ci_high_pct": 65.2536,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20264242,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -10.050994378931799,
+              "improvement_pct_ci_high": 42.25371156693185,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "frame_time_p99_ms": {
@@ -443,8 +513,15 @@
             "improvement_pct": 1.2409,
             "ci_low_pct": -13.5141,
             "ci_high_pct": 18.5132,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20265251,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -7.455599323086193,
+              "improvement_pct_ci_high": 12.094611650689169,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "frame_time_avg_ms": {
@@ -452,8 +529,15 @@
             "improvement_pct": 2.9322,
             "ci_low_pct": -5.2059,
             "ci_high_pct": 11.769,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20266260,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -1.1522456330645747,
+              "improvement_pct_ci_high": 8.967942031740318,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "gpu_avg_ms": {
@@ -461,8 +545,15 @@
             "improvement_pct": 2.6448,
             "ci_low_pct": -4.3318,
             "ci_high_pct": 10.1302,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20267269,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -1.5426603472688538,
+              "improvement_pct_ci_high": 7.387278029320843,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "render_cpu_avg_ms": {
@@ -470,8 +561,15 @@
             "improvement_pct": 2.9048,
             "ci_low_pct": -4.9277,
             "ci_high_pct": 11.3825,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20268278,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -1.1137182122038514,
+              "improvement_pct_ci_high": 8.639186538775224,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           }
         },
@@ -518,8 +616,15 @@
             "improvement_pct": 0.9494,
             "ci_low_pct": -4.7815,
             "ci_high_pct": 7.0253,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20262224,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -2.610477688262469,
+              "improvement_pct_ci_high": 4.451029435849274,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "low_1pct_fps": {
@@ -527,8 +632,15 @@
             "improvement_pct": 4.9561,
             "ci_low_pct": -10.432,
             "ci_high_pct": 22.988,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20263233,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -3.0955707332586457,
+              "improvement_pct_ci_high": 15.448617434137478,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "low_0_1pct_fps": {
@@ -536,8 +648,15 @@
             "improvement_pct": 9.8336,
             "ci_low_pct": -3.8592,
             "ci_high_pct": 25.4767,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20264242,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": 0.6236955358385865,
+              "improvement_pct_ci_high": 18.445713439896938,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "frame_time_p99_ms": {
@@ -545,8 +664,15 @@
             "improvement_pct": 4.8361,
             "ci_low_pct": -11.8679,
             "ci_high_pct": 24.706,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20265251,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -3.3944952713318988,
+              "improvement_pct_ci_high": 18.673420063168813,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "frame_time_avg_ms": {
@@ -554,8 +680,15 @@
             "improvement_pct": 0.9494,
             "ci_low_pct": -4.7815,
             "ci_high_pct": 7.0253,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20266260,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -2.507041845751501,
+              "improvement_pct_ci_high": 4.423587648075666,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "gpu_avg_ms": {
@@ -563,8 +696,15 @@
             "improvement_pct": 0.8189,
             "ci_low_pct": -4.6839,
             "ci_high_pct": 6.6393,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20267269,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -2.921932778790415,
+              "improvement_pct_ci_high": 3.9683023012914376,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           },
           "render_cpu_avg_ms": {
@@ -572,8 +712,15 @@
             "improvement_pct": 0.9288,
             "ci_low_pct": -4.8558,
             "ci_high_pct": 7.0651,
-            "bootstrap_95_low_pct": null,
-            "bootstrap_95_high_pct": null,
+            "bootstrap": {
+              "method": "paired_percentile_bootstrap_mean_log_improvement",
+              "resamples": 5000,
+              "seed": 20268278,
+              "ci_level": 0.9833333333333333,
+              "improvement_pct_ci_low": -2.598524529801438,
+              "improvement_pct_ci_high": 4.340798278004532,
+              "note": "small-sample percentile bootstrap is optimistic; paired-t CI governs decisions"
+            },
             "status": "uncertain"
           }
         },
@@ -613,7 +760,8 @@
           }
         ]
       }
-    }
+    },
+    "launch_order": "BCAACBBACCABABCCBA"
   },
   "confirmation_matrix": {
     "matrix_id": "20261215-202619-phase_p0_ac_confirm",
@@ -785,7 +933,9 @@
         }
       }
     },
-    "note": "git_commit metadata mismatch: primary c749ac3 vs confirmation 406f821 (PR #24 docs/Java/analyzer merged between matrices; deployed DLL and mod jar unchanged); policy outcome not_confirmed; drift warning +14.17% predicted over sequence; correctness NOT_REPORTED"
+    "note": "git_commit metadata mismatch: primary c749ac3 vs confirmation 406f821 (PR #24 docs/Java/analyzer merged between matrices; deployed DLL and mod jar unchanged); policy outcome not_confirmed; drift warning +14.17% predicted over sequence; correctness NOT_REPORTED",
+    "launch_order": "CAACCAACACCA",
+    "seed": 855040707
   },
   "pass_telemetry": {
     "benchmark_id": "bench_316d39efbf584615",

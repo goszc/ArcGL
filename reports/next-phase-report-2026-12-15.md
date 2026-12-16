@@ -99,7 +99,7 @@ CI verified on the PR heads: MSVC Debug (x64), MSVC Release (x64), Fabric diagno
 
 ## 4. New Minecraft performance — paired hidden-window results
 
-Protocol: world `New World`, scenario `static_terrain`, deterministic camera `-2.4,110.0,244.9,180.0,15.0`, render/simulation distance 8, FPS cap 260, VSync off, fullscreen off, Iris shaders disabled, 30 s measurement per launch, 3 s warmup, 15 s settle, release MSVC DLL from PR #21, mod 0.1.0 before pass-telemetry deployment. Primary matrix `phase_p0_abc_primary` (schedule seed `2037975981`, 3 mirrored blocks, order balanced). Analysis uses 3 comparisons → Bonferroni α_eff = 0.01667, two-sided 98.33% paired-t CI on run-level log ratios (6 pairs each).
+Protocol: world `New World`, scenario `static_terrain`, deterministic camera `-2.4,110.0,244.9,180.0,15.0`, render/simulation distance 8, FPS cap 260, VSync off, fullscreen off, Iris shaders disabled, 30 s measurement per launch, 3 s warmup, 15 s settle, release MSVC DLL from PR #21, mod 0.1.0 before pass-telemetry deployment. Primary matrix `phase_p0_abc_primary` (schedule seed `3965156792`, order `BCAACBBACCABABCCBA`, 3 mirrored blocks, order balanced). Analysis uses 3 comparisons → Bonferroni α_eff = 0.01667, two-sided 98.33% paired-t CI on run-level log ratios (6 pairs each).
 
 ### 4.1 Group summary (primary matrix, 6 separate launches per variant)
 
@@ -113,7 +113,7 @@ Frames per run: A 4,247 ± 297; B 4,328 ± 253; C 4,364 ± 150. Measured elapsed
 
 ### 4.2 Paired comparisons (primary matrix)
 
-| Comparison | Metric | n pairs | Improvement % | 98.33% CI low | 98.33% CI high | Bootstrap 95% low..high | Decision |
+| Comparison | Metric | n pairs | Improvement % | 98.33% CI low | 98.33% CI high | Bootstrap 98.33% low..high | Decision |
 |---|---|---:|---:|---:|---:|---|---|
 | A → B | avg_fps (primary) | 6 | +1.96 | −10.03 | +15.55 | −5.12..+10.40 | INVESTIGATE |
 | A → B | 1% low FPS | 6 | −2.71 | −28.14 | +31.71 | −21.02..+13.00 | uncertain |

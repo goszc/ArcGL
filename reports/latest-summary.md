@@ -29,3 +29,5 @@ _Updated 2026-12-15 UTC — branch `feat/headless-diagnostics-harness`, PR #15._
 
 ## Rollback
 `uninstall-test.ps1` restores `ArcGL Lab/instance.cfg` from backup and removes only ArcGL config/mod copies; or set `safe_mode=1`; original `Everything Voxy` untouched.
+
+EXP-0009 | PR #25 reconciliation VERIFIED on the original 30 local runs. Run python tools/reconcile_phase.py to verify (0 current, 1 stale, 2 refused), add --write to regenerate after validation. Schedule seed 3965156792, paired bootstrap at 98.33% with 5000 draws. The published bounds already matched this level. No decision changed. Historical confirmation remains unmatched.
