@@ -29,3 +29,7 @@ _Updated 2026-12-15 UTC — branch `feat/headless-diagnostics-harness`, PR #15._
 
 ## Rollback
 `uninstall-test.ps1` restores `ArcGL Lab/instance.cfg` from backup and removes only ArcGL config/mod copies; or set `safe_mode=1`; original `Everything Voxy` untouched.
+
+## EXP-0019 | Native visibility, PR #38
+
+MSVC c639e2d on B580 with BSL Ultra improved 1080p from 36.52 to 41.85 FPS in one pair. INVESTIGATE. Keep off pending motion tests, startup GL error isolation and shader pass profiling. [Results](native-visibility.md).
