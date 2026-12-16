@@ -62,6 +62,7 @@ public final class VoxyPassMixinPlugin implements IMixinConfigPlugin {
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         String simple = mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1);
         boolean apply = false;
+        if ("MDICStageMixin".equals(simple) && !Boolean.getBoolean("arcgl.passes.stages")) return false;
         if (active) {
             PassCatalog.HookGroup group = PassCatalog.MIXIN_TARGETS.get(simple);
             String normalizedTarget = targetClassName == null ? null : targetClassName.replace('/', '.');

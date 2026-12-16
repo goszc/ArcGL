@@ -16,7 +16,7 @@ import java.util.Map;
  */
 public final class PassCatalog {
     public static final String TARGET_VOXY_VERSION = "0.2.19-beta";
-    public static final String CATALOG_VERSION = "arcgl.pass.catalog.v1";
+    public static final String CATALOG_VERSION = "arcgl.pass.catalog.v2";
     /** Internal JVM property used to communicate Mixin gate/application state to runtime diagnostics. */
     public static final String GATE_PROPERTY = "arcgl.passes.mixin_gate";
     public static final String GATE_APPLIED_PREFIX = "arcgl.passes.gate.";
@@ -38,7 +38,14 @@ public final class PassCatalog {
     public static final int PASS_POST_IRIS_DEPTH = 15;
     public static final int PASS_TRANSLUCENT_TERRAIN = 16;
     public static final int PASS_FINISH_BLIT = 17;
-    public static final int MAX_PASS_ID = 17;
+    public static final int PASS_PREP = 18;
+    public static final int PASS_RASTER_CULL = 19;
+    public static final int PASS_COMMAND_GEN = 20;
+    public static final int PASS_PREFIX_SUM = 21;
+    public static final int PASS_TRANSLUCENT_GEN = 22;
+    public static final int PASS_TERRAIN_BARRIER = 23;
+    public static final int PASS_TERRAIN_MDIC = 24;
+    public static final int MAX_PASS_ID = 24;
 
     public static final class PassDef {
         public final int id;
@@ -178,6 +185,20 @@ public final class PassCatalog {
             new PassDef(PASS_FINISH_BLIT, "voxy.finish_blit", "voxy.pipeline", "post", "both",
                     "NormalRenderPipeline.finish or IrisVoxyRenderPipeline.finish: final composite/blit into Minecraft's target.",
                     "NormalRenderPipeline.finish / IrisVoxyRenderPipeline.finish"),
+            new PassDef(PASS_PREP, "voxy.prep", "voxy.build_draw_calls", "submission", "both",
+                    "Sampled invocation including marker overhead", "glDispatchCompute(III)V"),
+            new PassDef(PASS_RASTER_CULL, "voxy.raster_cull", "voxy.build_draw_calls", "submission", "both",
+                    "Sampled invocation including marker overhead", "glDrawElementsIndirect(IIJ)V"),
+            new PassDef(PASS_COMMAND_GEN, "voxy.command_gen", "voxy.build_draw_calls", "submission", "both",
+                    "Sampled invocation including marker overhead", "glDispatchComputeIndirect(J)V"),
+            new PassDef(PASS_PREFIX_SUM, "voxy.prefix_sum", "voxy.build_draw_calls", "submission", "both",
+                    "Sampled invocation including marker overhead", "glDispatchCompute(III)V"),
+            new PassDef(PASS_TRANSLUCENT_GEN, "voxy.translucent_gen", "voxy.build_draw_calls", "submission", "both",
+                    "Sampled invocation including marker overhead", "glDispatchComputeIndirect(J)V"),
+            new PassDef(PASS_TERRAIN_BARRIER, "voxy.terrain_barrier", "voxy.opaque_terrain|voxy.temporal", "submission", "both",
+                    "Sampled invocation including marker overhead", "glMemoryBarrier(I)V"),
+            new PassDef(PASS_TERRAIN_MDIC, "voxy.terrain_mdic", "voxy.opaque_terrain|voxy.temporal", "submission", "both",
+                    "Sampled invocation including marker overhead", "glMultiDrawElementsIndirectCountARB(IIJJII)V"),
     };
 
     private static final Map<Integer, PassDef> BY_ID = new LinkedHashMap<>();
@@ -225,6 +246,14 @@ public final class PassCatalog {
                         new MethodReq("renderTranslucent", DESC_MDIC_VIEWPORT_METHOD),
                 },
                 new int[]{PASS_OPAQUE_TERRAIN, PASS_BUILD_DRAW_CALLS, PASS_TEMPORAL, PASS_TRANSLUCENT_TERRAIN}));
+        m.put("MDICStageMixin", new HookGroup(
+                "MDICStageMixin", MDIC_SECTION_RENDERER,
+                new MethodReq[]{
+                        new MethodReq("buildDrawCalls", DESC_MDIC_VIEWPORT_METHOD),
+                        new MethodReq("renderTerrain", DESC_MDIC_VIEWPORT_METHOD.replace(")V", "JJI)V")),
+                },
+                new int[]{PASS_PREP, PASS_RASTER_CULL, PASS_COMMAND_GEN, PASS_PREFIX_SUM,
+                          PASS_TRANSLUCENT_GEN, PASS_TERRAIN_BARRIER, PASS_TERRAIN_MDIC}));
         m.put("HiZBufferPassMixin", new HookGroup(
                 "HiZBufferPassMixin", HIZ_BUFFER,
                 new MethodReq[]{new MethodReq("buildMipChain", DESC_BUILD_MIP_CHAIN)},

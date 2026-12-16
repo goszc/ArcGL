@@ -99,7 +99,10 @@ public final class FrameTelemetry {
 
     private FrameTelemetry() {}
 
+    private static long threadStart;
+
     public static void onFrameBegin() {
+        if (FrameTrace.ENABLED) threadStart = FrameTrace.cpuTime();
         final long now = System.nanoTime();
         final long frameId = ++frameCounter;
         currentFrameId = frameId;
@@ -144,7 +147,7 @@ public final class FrameTelemetry {
         }
         BenchmarkManager.FrameEnd info = null;
         if (periodValid) {
-            info = BenchmarkManager.attributeFrameEnd(currentPeriodNs, renderNs, now);
+            info = BenchmarkManager.attributeFrameEnd(currentPeriodNs, renderNs, now, frameId, threadStart);
         }
         // Refine the whole-frame query slot attribution with the final frame-end
         // phase (a frame crossing the warmup boundary becomes a measuring frame).

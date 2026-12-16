@@ -19,7 +19,7 @@ import org.lwjgl.opengl.GL33C;
  *       {@code GL_TIME_ELAPSED} query stays untouched and Voxy/Iris query
  *       objects are never read or changed.</li>
  *   <li>Queries come from a bounded per-context pool (512 objects) and a
- *       bounded FIFO of sampled frames (16 frames, at most 48 markers/frame).
+ *       bounded FIFO of sampled frames (16 frames, 48 markers/frame, 64 with stages).
  *       Results are only read when {@code GL_QUERY_RESULT_AVAILABLE} is
  *       non-zero; no blocking query wait, no glFinish, no glGetError, no GPU
  *       readback.</li>
@@ -47,7 +47,7 @@ public final class PassTelemetry {
 
     static final int QUERY_POOL = 512;
     static final int MAX_INFLIGHT_FRAMES = 16;
-    static final int MAX_MARKERS_PER_FRAME = 48;
+    static final int MAX_MARKERS_PER_FRAME = Boolean.getBoolean("arcgl.passes.stages") ? 64 : 48;
     static final int MAX_LIVE_ROWS = 8192;
     static final long MAX_INTERVAL_NS = 60_000_000_000L;
     private static final int DEFAULT_SAMPLE_EVERY = 4;
