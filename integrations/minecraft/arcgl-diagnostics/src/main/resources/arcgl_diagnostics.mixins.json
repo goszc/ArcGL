@@ -3,6 +3,7 @@
   "package": "dev.arcgl.diagnostics.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "IrisGroupsMixin",
     "MinecraftFrameMixin",
     "MinecraftWindowMixin",
     "WindowHeadlessMixin"

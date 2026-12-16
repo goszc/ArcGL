@@ -114,12 +114,14 @@ public final class FrameTelemetry {
             if (PassTelemetry.HOOKS_ENABLED) PassTelemetry.collectAvailable();
         }
         FrameTag beginTag = BenchmarkManager.onFrameBegin(now, frameId);
+        if (IrisGroups.ENABLED) IrisGroups.begin(frameId, beginTag, ctx);
         currentFrameQuerySlot = -1;
         if (ctx != 0) startGpuQuery(frameId, beginTag, ctx);
         if (PassTelemetry.HOOKS_ENABLED) PassTelemetry.beginFrame(frameId, ctx);
     }
 
     public static void onFrameEnd() {
+        if (IrisGroups.ENABLED) IrisGroups.end();
         final long now = System.nanoTime();
         final long renderNs = Math.max(0, now - currentBeginNs);
         final long frameId = currentFrameId;
