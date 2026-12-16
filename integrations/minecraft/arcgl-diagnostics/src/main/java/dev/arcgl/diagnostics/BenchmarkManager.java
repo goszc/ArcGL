@@ -193,7 +193,7 @@ final class BenchmarkManager {
      * job; FrameTelemetry updates the originating GPU/pass capture metadata
      * with the returned ids, then calls {@link #completeFrameEnd}.
      */
-    static FrameEnd attributeFrameEnd(long periodNs, long renderNs, long now) {
+    static FrameEnd attributeFrameEnd(long periodNs, long renderNs, long now, long frameId, long threadStart) {
         synchronized (LOCK) {
             BenchmarkJob job = active;
             if (job == null) return FrameEnd.live();
@@ -215,10 +215,11 @@ final class BenchmarkManager {
                     int idx = job.samples;
                     job.periods[idx] = periodNs;
                     job.renderNs[idx] = renderNs;
+                    if (job.trace != null) job.trace.record(idx, frameId, now, threadStart);
                     job.samples++;
                     fe.recorded = true;
                     fe.sampleIndex = idx;
-                    if (PassTelemetry.HOOKS_ENABLED && job.gpuByFrame == null) {
+                    if ((PassTelemetry.HOOKS_ENABLED || FrameTrace.ENABLED) && job.gpuByFrame == null) {
                         job.gpuByFrame = new long[MAX_FRAME_SAMPLES];
                     }
                 } else {
@@ -344,6 +345,7 @@ final class BenchmarkManager {
         final long[] periods;
         final long[] render;
         final long[] gpu;
+        final FrameTrace trace;
         final long[] gpuByFrame;
         final PassBuffer passRows;
         final PassCountersBuffer counterRows;
@@ -390,6 +392,8 @@ final class BenchmarkManager {
             gpuResolvedCount = job.gpuResolvedCount;
             gpuInvalidCount = job.gpuInvalidCount;
             // Release raw buffers retained for export; the summary is attached after finalization.
+            trace = job.trace;
+            job.trace = null;
             job.gpuByFrame = null;
             job.passRows = null;
             job.counterRows = null;
@@ -447,6 +451,8 @@ final class BenchmarkManager {
                 result.add("camera_end", cameraEnd);
                 result.add("options", options);
                 result.addProperty("lod_toggles", lodChanges);
+
+                if (trace != null) result.add("frame_trace", trace.write(id, periods, render, gpuByFrame));
 
                 // Pass profiling summary + end-of-run raw export (off-thread, bounded).
                 JsonObject passSummary;
@@ -600,6 +606,7 @@ final class BenchmarkManager {
         long completedAtMs;
         long warmupPhaseId;
         long measurePhaseId;
+        FrameTrace trace = FrameTrace.ENABLED ? new FrameTrace(MAX_FRAME_SAMPLES) : null;
         final long[] periods = new long[MAX_FRAME_SAMPLES];
         final long[] renderNs = new long[MAX_FRAME_SAMPLES];
         int samples = 0;
