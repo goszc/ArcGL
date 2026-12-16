@@ -19,6 +19,7 @@ struct Config {
     TriState framebuffer_clear_workaround = TriState::Auto;
     bool indirect_draw_workaround = false;
     bool shader_cache = false;
+    bool raster_election = false;
     bool experimental = false;
     std::string profile = "auto";
     std::wstring config_path;

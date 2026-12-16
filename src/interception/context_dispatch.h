@@ -35,6 +35,7 @@ struct ContextDispatchTable {
 
     HardwareInfo hardware;
 
+    void* shader_source = nullptr;
     void* clear_named_fv = nullptr;
     void* clear_named_iv = nullptr;
     void* clear_named_fi = nullptr;

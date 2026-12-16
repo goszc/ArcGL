@@ -55,6 +55,7 @@ const Config& runtimeConfig() {
                 " framebuffer_clear_workaround=" + triText(g_config.framebuffer_clear_workaround) +
                 " indirect_draw_workaround=" + boolText(g_config.indirect_draw_workaround) +
                 " shader_cache=" + boolText(g_config.shader_cache) +
+                " raster_election=" + boolText(g_config.raster_election) +
                 " experimental=" + boolText(g_config.experimental) + " profile=" + g_config.profile);
         ensureProfilerExitHook();
     });

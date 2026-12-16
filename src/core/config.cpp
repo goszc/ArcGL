@@ -138,6 +138,8 @@ void applyKey(Config& config, const std::string& key, const std::string& value) 
         if (parseBool(value, flag)) config.indirect_draw_workaround = flag;
     } else if (key == "shader_cache") {
         if (parseBool(value, flag)) config.shader_cache = flag;
+    } else if (key == "raster_election") {
+        if (parseBool(value, flag)) config.raster_election = flag;
     } else if (key == "experimental") {
         if (parseBool(value, flag)) config.experimental = flag;
     } else if (key == "profile") {
