@@ -51,9 +51,17 @@ bool supported(const ContextDispatchTable& table) {
     return false;
 }
 
+// Voxy emits two otherwise identical fragment sources, depending on the
+// pipeline's TAA define. Both fingerprints include all driver defines.
+std::string_view fingerprint(std::string_view src) {
+    if (src.size() == 443) return "590c5766ca2763f797f10601a01ac1197ecf5a92160cebf7ddde405680373e03";
+    if (src.size() == 430) return "2e1e8fac8fb1015ef9ffa3911a4c844df3885737b1e963a4a98a6de0549eae6a";
+    return {};
+}
+
 std::string transform(std::string_view src) {
-    constexpr auto expected = "590c5766ca2763f797f10601a01ac1197ecf5a92160cebf7ddde405680373e03";
-    if (src.size() != 443 || !src.starts_with("#version 460 core") ||
+    const auto expected = fingerprint(src);
+    if (expected.empty() || !src.starts_with("#version 460 core") ||
         src.find("visibilityData[id] = value;") == src.npos || digest(src) != expected) return {};
     constexpr std::string_view entry = "void main()";
     const auto start = src.find(entry);
@@ -96,7 +104,7 @@ void APIENTRY wrappedShaderSource(GLuint shader, GLsizei count, const char* cons
             } else if (!out.empty()) {
                 const char* code = out.data();
                 const auto size = static_cast<GLint>(out.size());
-                logLine("native visibility applied sha256=590c5766ca2763f797f10601a01ac1197ecf5a92160cebf7ddde405680373e03");
+                logLine("native visibility applied sha256=" + std::string(fingerprint(src)));
                 real(shader, 1, &code, &size);
                 return;
             }
