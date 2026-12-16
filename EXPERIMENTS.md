@@ -108,3 +108,5 @@ candidate data, variance, correctness, stability and decision. Raw data lives in
 - **Paired result (pass vs frame-only, log ratios, n=4, t95 df=3):** avg FPS geometric-mean ratio **0.97065 → −2.93%** (95% CI **−10.28%..+5.01%**); frame-time ratio **+3.02%** (95% CI **−4.77%..+11.46%**). Per-pair FPS changes: +1.15%, −0.55%, −2.42%, −9.57%.
 - **Interpretation / decision:** point estimate shows a small possible penalty (~3% avg FPS) but the CI is too wide; **<2% overhead target is not demonstrated**. Keep pass profiling label diagnostic-only, default `frame-only`, and do not use pass timings for an optimization decision without a protocol-valid 30–60 s overhead run. No optimization flag or default mode changed.
 - **Raw evidence (local):** `reports/local/overhead_runs/summary.json`, `reports/local/overhead_ab.log`.
+
+EXP-0012 | PARTIAL | PR #31, reports/profiler-overhead.md. 50 hidden B580 launches, 10 pairs per contrast. Overhead below 2% remains unproven. Keep frame-only. Sampling every 16 avoided pass-row overflow. Validate expanded capacity before reusing every 4.

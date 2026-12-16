@@ -1,0 +1,194 @@
+{
+  "rounds": 10,
+  "ci_level": 0.99375,
+  "order": [
+    "point_pct",
+    "lower_pct",
+    "upper_pct"
+  ],
+  "dropped_pass_rows": {
+    "frame": 0,
+    "timing4": 40960,
+    "counters4": 43088,
+    "timing16": 0,
+    "counters16": 0
+  },
+  "comparisons": {
+    "timing4/frame": {
+      "fps": [
+        5.37271,
+        -6.4913,
+        18.74197
+      ],
+      "fps_without_interrupted_round": [
+        2.62526,
+        -5.81938,
+        11.82708
+      ],
+      "p99": [
+        -6.61476,
+        -18.4051,
+        6.87927
+      ],
+      "p99_without_interrupted_round": [
+        -3.60577,
+        -11.59108,
+        5.10079
+      ]
+    },
+    "counters4/frame": {
+      "fps": [
+        6.48783,
+        -6.63002,
+        21.44865
+      ],
+      "fps_without_interrupted_round": [
+        3.75144,
+        -6.91337,
+        15.6381
+      ],
+      "p99": [
+        -9.05401,
+        -22.23521,
+        6.36141
+      ],
+      "p99_without_interrupted_round": [
+        -5.52295,
+        -13.80573,
+        3.55576
+      ]
+    },
+    "timing16/frame": {
+      "fps": [
+        5.64865,
+        -7.18385,
+        20.25533
+      ],
+      "fps_without_interrupted_round": [
+        3.22734,
+        -8.07432,
+        15.91846
+      ],
+      "p99": [
+        -7.24053,
+        -18.39822,
+        5.44278
+      ],
+      "p99_without_interrupted_round": [
+        -4.49634,
+        -12.52069,
+        4.26407
+      ]
+    },
+    "counters16/frame": {
+      "fps": [
+        5.1826,
+        -7.18945,
+        19.2039
+      ],
+      "fps_without_interrupted_round": [
+        2.65215,
+        -7.57602,
+        14.01223
+      ],
+      "p99": [
+        -5.98251,
+        -18.5244,
+        8.49002
+      ],
+      "p99_without_interrupted_round": [
+        -3.34323,
+        -14.33995,
+        9.06522
+      ]
+    },
+    "counters4/timing4": {
+      "fps": [
+        1.05826,
+        -6.30912,
+        9.00498
+      ],
+      "fps_without_interrupted_round": [
+        1.09737,
+        -7.39309,
+        10.36626
+      ],
+      "p99": [
+        -2.61203,
+        -12.74671,
+        8.69981
+      ],
+      "p99_without_interrupted_round": [
+        -1.98889,
+        -13.47398,
+        11.02069
+      ]
+    },
+    "counters16/timing16": {
+      "fps": [
+        -0.44113,
+        -7.37828,
+        7.0156
+      ],
+      "fps_without_interrupted_round": [
+        -0.5572,
+        -8.53026,
+        8.11084
+      ],
+      "p99": [
+        1.35622,
+        -8.85024,
+        12.70555
+      ],
+      "p99_without_interrupted_round": [
+        1.2074,
+        -10.49421,
+        14.43883
+      ]
+    },
+    "timing16/timing4": {
+      "fps": [
+        0.26187,
+        -7.00481,
+        8.09638
+      ],
+      "fps_without_interrupted_round": [
+        0.58668,
+        -7.7192,
+        9.64015
+      ],
+      "p99": [
+        -0.6701,
+        -9.00715,
+        8.43082
+      ],
+      "p99_without_interrupted_round": [
+        -0.92388,
+        -10.44738,
+        9.6124
+      ]
+    },
+    "counters16/counters4": {
+      "fps": [
+        -1.22571,
+        -6.65007,
+        4.51385
+      ],
+      "fps_without_interrupted_round": [
+        -1.05954,
+        -7.29531,
+        5.59569
+      ],
+      "p99": [
+        3.37728,
+        -7.08593,
+        15.01877
+      ],
+      "p99_without_interrupted_round": [
+        2.30714,
+        -8.9025,
+        14.89613
+      ]
+    }
+  }
+}

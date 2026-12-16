@@ -31,3 +31,5 @@ _Updated 2026-12-15 after merging P0-A/P0-B/P1-A/P1-B and validating on Intel Ar
 
 7. **Packaging / dashboard / draft release (after evidence is frozen)**
    - Regenerate local dashboard/report summaries from real data; prepare draft v0.0.1 artifacts with DLL/mod checksums, dependency notices, rollback, known issues and driver matrix. Publishing releases, public upstream comments/issues or visibility changes remain approval-gated.
+
+EXP-0012 | PARTIAL | PR #31, reports/profiler-overhead.md. 50 hidden B580 launches, 10 pairs per contrast. Overhead below 2% remains unproven. Keep frame-only. Sampling every 16 avoided pass-row overflow. Validate expanded capacity before reusing every 4.

@@ -29,3 +29,5 @@ _Updated 2026-12-15 UTC — branch `feat/headless-diagnostics-harness`, PR #15._
 
 ## Rollback
 `uninstall-test.ps1` restores `ArcGL Lab/instance.cfg` from backup and removes only ArcGL config/mod copies; or set `safe_mode=1`; original `Everything Voxy` untouched.
+
+EXP-0012 | PARTIAL | PR #31, reports/profiler-overhead.md. 50 hidden B580 launches, 10 pairs per contrast. Overhead below 2% remains unproven. Keep frame-only. Sampling every 16 avoided pass-row overflow. Validate expanded capacity before reusing every 4.
