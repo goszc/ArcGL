@@ -23,7 +23,8 @@ final class BenchmarkManager {
     private static final int MAX_FRAME_SAMPLES = 262144;
     private static final int MAX_GPU_SAMPLES = 32768;
     private static final int MAX_JOBS = 32;
-    private static final int MAX_PASS_ROWS = 16384;
+    // 60 s at 260 FPS, sampled every fourth frame, up to 24 intervals/frame.
+    private static final int MAX_PASS_ROWS = 98_304;
     private static final int MAX_COUNTER_ROWS = 4096;
     private static final Object LOCK = new Object();
     private static final Map<String, BenchmarkJob> jobs = new LinkedHashMap<>();
@@ -84,6 +85,10 @@ final class BenchmarkManager {
             job.warmupMs = warmupMs;
             job.durationMs = durationMs;
             job.options = options.deepCopy();
+            // Allocate before the clock starts, never on the first measured sample.
+            if (PassTelemetry.HOOKS_ENABLED) {
+                job.passRows = new PassBuffer(MAX_PASS_ROWS, false);
+            }
             job.startNs = System.nanoTime();
             job.warmupPhaseId = PHASE_SEQUENCE.incrementAndGet();
             job.measurePhaseId = PHASE_SEQUENCE.incrementAndGet();
@@ -302,7 +307,6 @@ final class BenchmarkManager {
             if (job == null || !"measuring".equals(job.state)) return;
             if (phaseId != job.measurePhaseId || !job.scenario.equals(scenario)) return;
             if (sampleIndex < 0 || sampleIndex >= job.samples) return;
-            if (job.passRows == null) job.passRows = new PassBuffer(MAX_PASS_ROWS, false);
             boolean ok = job.passRows.add(frameId, sampleIndex, benchmarkId, scenario, phaseId, phase, contextId,
                     passId, parentPassId, parentInstance, instance, depth, gpuNs, cpuNs, framePeriodNs, frameCpuNs);
             if (!ok) job.passRowsDropped++;

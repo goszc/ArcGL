@@ -649,7 +649,7 @@ readbacks.
 - **In-memory telemetry only:** rings and jobs are bounded and reset on
   restart (32 jobs; 262,144 frame samples / 32,768 GPU samples per job; the
   oldest non-active job is evicted). Pass profiling bounds live ring to 8192
-  rows, job pass rows to 16384, counter snapshots to 4096 rows and query state
+  rows, job pass rows to 98304, counter snapshots to 4096 rows and query state
   to 512 objects / 16 captures; raw pass buffers are released after
   finalization and only the compact summary is retained per job. Raw JSONL/CSV
   is written once at finalization under `<gameDir>/arcgl-passes/` with
