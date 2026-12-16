@@ -108,3 +108,17 @@ candidate data, variance, correctness, stability and decision. Raw data lives in
 - **Paired result (pass vs frame-only, log ratios, n=4, t95 df=3):** avg FPS geometric-mean ratio **0.97065 → −2.93%** (95% CI **−10.28%..+5.01%**); frame-time ratio **+3.02%** (95% CI **−4.77%..+11.46%**). Per-pair FPS changes: +1.15%, −0.55%, −2.42%, −9.57%.
 - **Interpretation / decision:** point estimate shows a small possible penalty (~3% avg FPS) but the CI is too wide; **<2% overhead target is not demonstrated**. Keep pass profiling label diagnostic-only, default `frame-only`, and do not use pass timings for an optimization decision without a protocol-valid 30–60 s overhead run. No optimization flag or default mode changed.
 - **Raw evidence (local):** `reports/local/overhead_runs/summary.json`, `reports/local/overhead_ab.log`.
+
+## EXP-0016 — Visibility election at 720p
+
+24 primary launches and 12 repeat launches. Auto to election gained 21.49% and 21.60%. Investigate rare stalls before promotion.
+
+## EXP-0017 — Movement and shader pilots
+
+Mixed flight results and cache imbalance prevent extrapolation. Keep exploratory results separate.
+
+## EXP-0018 — Exact UHD visibility election
+
+Two 12-launch series gained 191.52% and 179.04% against Auto. Visual and stability gates remain open. INVESTIGATE.
+
+[Measurement details](reports/raster-validation-2026-12-16.md).

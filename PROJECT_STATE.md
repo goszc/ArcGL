@@ -119,3 +119,9 @@ Finalize the next-phase docs/ledger PR and report; complete protocol-valid pass-
 | P2 — bottleneck experiments | NOT_STARTED | Depends on P0/P1 gates; pass data shows `voxy.build_draw_calls` 2.585 ms exclusive GPU mean (55%) and `voxy.temporal` 4.361 ms CPU wall vs 0.271 ms GPU as diagnostic leads | Choose one hypothesis/branch after protocol-valid overhead check; one variable per experiment; correctness + paired confirmation |
 | Hardware validation | PASS (serial on B580/8991) | MSVC artifact PR #21: unit, proxy On, proxy safe-mode PASS; GCC CTest 7/7 PASS; B580 probe 121 cases; hidden runner smoke 4/4; primary 18/18; confirmation 12/12; pass telemetry run + live `/passes`; all hidden 1280x720, B580 renderer verified, lab restored, audio categories muted in lab options for runs after owner request | Preserve `Everything Voxy`; keep raw evidence local |
 | Public/upstream/release actions | GATED | No release published, repo visibility unchanged, no upstream public posts, no history rewrite, no driver/admin install | Request owner approval before any of these |
+
+## 2026-12-16 — Raster election
+
+Draft #34, runner #35 and exact sizing #36 tested together locally. UHD JAR built at 806fbed. Default remains off. Independent speed evidence is positive at 720p and UHD.
+
+[Measurement details](reports/raster-validation-2026-12-16.md).
