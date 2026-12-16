@@ -358,6 +358,19 @@ def verify_raw_attempt(
         return None, issues + ["raw_result_not_object"]
     if raw.get("schema") != RUNNER_SCHEMA:
         issues.append("raw_runner_schema_mismatch")
+    if manifest.get("identity_required") or "runtime_identity" in raw or "runtime_identity" in attempt:
+        import runtime_identity
+        record = raw.get("runtime_identity")
+        inputs = manifest.get("inputs") or {}
+        dll_hash = (inputs.get("dll") or {}).get("sha256")
+        jar_hash = (inputs.get("mod_jar") or {}).get("sha256")
+        applied = attempt.get("variant_applied") or {}
+        if (not runtime_identity.validate(record, attempt.get("variant"), dll_hash, applied.get("arcgl_cfg_sha256"))
+                or record != attempt.get("runtime_identity")
+                or (jar_hash and record["common"]["diagnostics"] != jar_hash)):
+            issues.append("runtime_identity_mismatch")
+        if raw.get("git") != manifest.get("git") or (raw.get("git") or {}).get("dirty") is not False:
+            issues.append("runtime_source_dirty_or_changed")
     runs = raw.get("runs")
     if not isinstance(runs, list) or len(runs) != 1:
         issues.append("raw_expected_single_run")
@@ -598,7 +611,11 @@ def build_attempt_attributes(attempt: Mapping[str, Any], manifest: Mapping[str, 
         "duration_ms": summary.get("requested_duration_ms"),
         "world": config.get("world"),
         "world_state": config.get("world_state"),
-        "git_commit": git.get("commit"),
+        # Retain strict commit matching for legacy evidence. Verified v2 runs compare
+        # the non-documentation tree plus loaded code and effective scene instead.
+        "git_commit": None if attempt.get("runtime_identity") else git.get("commit"),
+        "runtime_common": (attempt.get("runtime_identity") or {}).get("common"),
+        "runtime_lane": (attempt.get("runtime_identity") or {}).get("lane"),
     }
 
 
@@ -609,6 +626,16 @@ def compare_attribute_sets(items: Sequence[tuple[str, Mapping[str, Any]]]) -> li
     keys = sorted({key for _, attrs in items for key in attrs.keys()})
     mismatches: list[dict[str, Any]] = []
     for key in keys:
+        if key == "runtime_lane":
+            # A is native. B/C/D intentionally differ in configuration. Each
+            # lane must reproduce its own binary/config in every confirmation.
+            lanes = {}
+            for label, attrs in items:
+                variant = label.split("#")[0].split(":")[-1]
+                lane = attrs.get(key)
+                if lanes.setdefault(variant, lane) != lane:
+                    mismatches.append({"attribute": "runtime_lane_" + variant, "values": []})
+            continue
         by_value: dict[str, list[str]] = {}
         for label, attrs in items:
             canon = canonical(attrs.get(key))
