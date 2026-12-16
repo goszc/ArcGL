@@ -29,3 +29,9 @@ _Updated 2026-12-15 UTC — branch `feat/headless-diagnostics-harness`, PR #15._
 
 ## Rollback
 `uninstall-test.ps1` restores `ArcGL Lab/instance.cfg` from backup and removes only ArcGL config/mod copies; or set `safe_mode=1`; original `Everything Voxy` untouched.
+
+## 2026-12-16 — Static UHD
+
+Auto averaged 54.27 and 58.59 FPS. Election averaged 157.58 and 162.94 FPS. Visual equivalence and 720p tails remain unresolved.
+
+[Measurement details](raster-validation-2026-12-16.md).

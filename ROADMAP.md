@@ -29,3 +29,9 @@
   - [ ] Five+ clean runs per comparison, predeclared acceptance thresholds, stability soak
   - [ ] Verified compatibility matrix and rollback rehearsal
   - [ ] Draft release approved for publication
+
+## Visibility validation
+
+Gate subgroup election on deterministic terrain and transparency checks, frame tails and movement stability.
+
+[Measurement details](reports/raster-validation-2026-12-16.md).
