@@ -365,7 +365,8 @@ def verify_raw_attempt(
         dll_hash = (inputs.get("dll") or {}).get("sha256")
         jar_hash = (inputs.get("mod_jar") or {}).get("sha256")
         applied = attempt.get("variant_applied") or {}
-        if (not runtime_identity.validate(record, attempt.get("variant"), dll_hash, applied.get("arcgl_cfg_sha256"))
+        raster = (manifest.get("variants") or {}).get(attempt.get("variant"), {}).get("raster_election", False)
+        if (not runtime_identity.validate(record, attempt.get("variant"), dll_hash, applied.get("arcgl_cfg_sha256"), raster)
                 or record != attempt.get("runtime_identity")
                 or (jar_hash and record["common"]["diagnostics"] != jar_hash)):
             issues.append("runtime_identity_mismatch")
