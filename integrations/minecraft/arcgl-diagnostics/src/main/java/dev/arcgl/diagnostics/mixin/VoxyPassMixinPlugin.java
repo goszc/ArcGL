@@ -61,6 +61,11 @@ public final class VoxyPassMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         String simple = mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1);
+        if ("RasterTrialMixin".equals(simple)) {
+            return active && Boolean.getBoolean("arcgl.headless")
+                    && Boolean.getBoolean("arcgl.experimental.rasterElection")
+                    && "me.cortex.voxy.client.core.gl.shader.ShaderLoader".equals(targetClassName);
+        }
         boolean apply = false;
         if (active) {
             PassCatalog.HookGroup group = PassCatalog.MIXIN_TARGETS.get(simple);

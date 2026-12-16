@@ -9,6 +9,7 @@
     "DepthFramebufferPassMixin",
     "AbstractRenderPipelinePassMixin",
     "MDICSectionRendererPassMixin",
+    "RasterTrialMixin",
     "HiZBufferPassMixin",
     "AsyncNodeManagerPassMixin",
     "NodeCleanerPassMixin",
