@@ -31,3 +31,7 @@ _Updated 2026-12-15 after merging P0-A/P0-B/P1-A/P1-B and validating on Intel Ar
 
 7. **Packaging / dashboard / draft release (after evidence is frozen)**
    - Regenerate local dashboard/report summaries from real data; prepare draft v0.0.1 artifacts with DLL/mod checksums, dependency notices, rollback, known issues and driver matrix. Publishing releases, public upstream comments/issues or visibility changes remain approval-gated.
+
+## EXP-0020 and EXP-0021 | Iris groups and indirect submission
+
+[Hardware report](reports/iris-intervals.md). Solid terrain dominates. Reject early submission. Separate geometry and fragment workloads next. Keep defaults unchanged.
