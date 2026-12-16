@@ -24,6 +24,13 @@ class RasterLane(unittest.TestCase):
         rec = dict(common=common, lane=lane, sha256=identity.digest([common, lane]))
         self.assertFalse(identity.validate(rec, "D", "b" * 64, "b" * 64, True))
 
+    def test_transition_after_d(self):
+        initial = "[General]\nJvmArgs=-Darcgl.headless=true\n"
+        d = matrix.update_instance_cfg_text(initial, "x", raster_election=True)
+        b = matrix.update_instance_cfg_text(d, "x", transitioning=True)
+        self.assertNotIn("rasterElection", b)
+        self.assertIn("headless=true", b)
+
     def test_existing_override(self):
         with self.assertRaises(matrix.UsageError):
             matrix.update_instance_cfg_text("[General]\nJvmArgs=-Darcgl.experimental.rasterElection=true\n", None)

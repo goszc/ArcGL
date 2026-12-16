@@ -419,6 +419,7 @@ def update_instance_cfg_text(
     *,
     set_override_java_args: bool = True,
     raster_election: bool = False,
+    transitioning: bool = False,
 ) -> str:
     """Update [General] JvmArgs exactly like scripts/prism_lab_common.ps1.
 
@@ -464,7 +465,9 @@ def update_instance_cfg_text(
             raise UsageError("libname DLL path must not be empty")
         new_tokens.append(LIBNAME_PREFIX + raw_dll)
     if any(tok.startswith("-Darcgl.experimental.rasterElection") for tok in new_tokens):
-        raise UsageError("remove preexisting rasterElection override before matrix")
+        if not transitioning:
+            raise UsageError("remove preexisting rasterElection override before matrix")
+        new_tokens.remove("-Darcgl.experimental.rasterElection=true")
     if raster_election:
         new_tokens.append("-Darcgl.experimental.rasterElection=true")
     new_value = join_command_line_tokens(new_tokens)
@@ -1180,7 +1183,7 @@ def apply_lab_variant(
     original_text = instance_cfg.read_bytes().decode("utf-8-sig")
     libname = variant_def.get("jvm_libname_arg")
     provider = variant in PROVIDER_VARIANTS
-    new_text = update_instance_cfg_text(original_text, libname if provider else None, set_override_java_args=provider,
+    new_text = update_instance_cfg_text(original_text, libname if provider else None, set_override_java_args=provider, transitioning=True,
                                         raster_election=bool(variant_def.get("raster_election")))
     instance_cfg.write_bytes(new_text.encode("utf-8"))
     cfg_text = None
@@ -1733,6 +1736,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "libname_present": definition["libname_present"],
             "jvm_libname_arg": definition["jvm_libname_arg"],
             "arcgl_cfg": definition["arcgl_cfg"],
+            "raster_election": definition["raster_election"],
             "experimental_perf_flag": definition["experimental_perf_flag"],
             "planned": summarize_planned_variant(original_instance_text, definition),
         }
