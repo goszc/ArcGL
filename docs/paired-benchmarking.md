@@ -557,3 +557,9 @@ calculation, run-not-frame unit, wide CI -> INVESTIGATE, supported regression
 cancellation and unbalanced schedule blocking, attribute mismatch, raw-data
 tampering/missing files/variant mismatch, multiple-scenario Bonferroni
 non-pooling, confirmation requirement/correctness gating and CLI errors.
+
+## Runtime evidence on Windows
+
+Run the existing matrix from a clean checkout. New launches request --runtime-identity automatically. Before measurement the runner enumerates modules of the authenticated JVM PID and hashes java(w), jvm.dll, the loaded Intel ICD and ArcGL provider when present. The lab must use arcgl_gl.dll. It hashes the deployed mod JARs (requires unique diagnostics, Voxy, Iris and Sodium files), checks reported mod versions through existing gates, and includes graphics settings, JVM options, scenario and the tracked tree excluding documentation and benchmark summaries. Java properties comments are excluded because Iris rewrites a date comment. Installed JARs are deployment evidence, not proof of each loaded class. World contents are not hashed.
+
+Raw identity is checked against the attempt, planned DLL, applied config and optional diagnostic JAR pin. Missing components, changed source during a matrix or dirty Git status block acceptance. Compare the common identity across all runs, and provider/config within each lane across launches and confirmations. Git commit stays in each manifest. A documentation-only commit can now match. Historical evidence retains strict commit comparison and cannot be upgraded by hashing current files. Revert the runner and analyzer together for rollback.

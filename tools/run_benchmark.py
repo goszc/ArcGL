@@ -207,6 +207,7 @@ def run_presentmon(exe: Path, out_csv: Path, seconds: float) -> dict[str, Any]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Headless-first ArcGL benchmark runner (Prism + ArcGL Diagnostics).")
+    ap.add_argument("--runtime-identity", action="store_true")
     ap.add_argument("--tag", required=True)
     ap.add_argument("--scenario", default="static_terrain")
     ap.add_argument("--warmup-ms", type=int, default=3000)
@@ -316,6 +317,12 @@ def main() -> int:
             "runs": [], "captures": [], "errors": [],
         }
         run_dir.mkdir(parents=True, exist_ok=True)
+        if args.runtime_identity:
+            import runtime_identity
+            scenario = [args.world, world_state, camera, args.scenario, bench_opts, args.warmup_ms,
+                        args.duration_ms, args.settle_seconds, manifest["settings"]]
+            manifest["runtime_identity"] = runtime_identity.capture(
+                instance_dir, session["pid"], scenario, manifest["hardware"])
         for idx in range(1, args.runs + 1):
             capture_info: dict[str, Any] | None = None
             if not args.no_capture:

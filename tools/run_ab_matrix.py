@@ -1365,6 +1365,7 @@ def invoke_runner(
         "--launch",
         "--quit",
         "--no-capture",
+        "--runtime-identity",
     ]
     if args.world_state is not None:
         cmd.extend(["--world-state", json.dumps(args.world_state, separators=(",", ":"))])
@@ -1732,6 +1733,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "status": "dry_run" if args.dry_run else "prepared",
         "dry_run": bool(args.dry_run),
         "git": rb.git_info(),
+        "identity_required": True,
         "warnings": [],
         "config": {
             "tag": args.tag,
@@ -1959,6 +1961,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                     attempt["exclusion_reasons"].append("result_manifest_missing")
                 else:
                     evaluated = evaluate_run_manifest(result_manifest, args, launch, definition)
+                    import runtime_identity
+                    identity = result_manifest.get("runtime_identity")
+                    attempt["runtime_identity"] = identity
+                    if not runtime_identity.validate(identity, launch["variant"],
+                                                     manifest["inputs"]["dll"]["sha256"],
+                                                     attempt["variant_applied"].get("arcgl_cfg_sha256")):
+                        attempt["exclusion_reasons"].append("runtime_identity_mismatch")
                     attempt["readiness"] = evaluated["readiness"]
                     attempt["result_summary"] = evaluated["summary"]
                     attempt["exclusion_reasons"].extend(evaluated["reasons"])

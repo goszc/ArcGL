@@ -812,6 +812,12 @@ class ScheduleAndConfigTests(unittest.TestCase):
                 raw["runs"][0]["duration_ms"] = mock_args.duration_ms
                 raw["runs"][0]["result"]["requested_duration_ms"] = mock_args.duration_ms
                 raw["runs"][0]["result"]["warmup_ms"] = mock_args.warmup_ms
+                import runtime_identity as identity
+                common = dict.fromkeys(identity.COMMON, "a" * 64)
+                lane = (dict.fromkeys(identity.LANE, "native") if launch["variant"] == "A" else
+                        dict(provider=identity.file_hash(dll),
+                             provider_config=identity.file_hash(dll.with_name("arcgl.cfg"))))
+                raw["runtime_identity"] = dict(common=common, lane=lane, sha256=identity.digest([common, lane]))
                 saved = raw_root / run_tag / "result.json"
                 saved.parent.mkdir(parents=True, exist_ok=True)
                 saved.write_text(json.dumps(raw, indent=2) + "\n", encoding="utf-8")
@@ -925,6 +931,12 @@ class ScheduleAndConfigTests(unittest.TestCase):
                 raw["runs"][0]["duration_ms"] = mock_args.duration_ms
                 raw["runs"][0]["result"]["requested_duration_ms"] = mock_args.duration_ms
                 raw["runs"][0]["result"]["warmup_ms"] = mock_args.warmup_ms
+                import runtime_identity as identity
+                common = dict.fromkeys(identity.COMMON, "a" * 64)
+                lane = (dict.fromkeys(identity.LANE, "native") if launch["variant"] == "A" else
+                        dict(provider=identity.file_hash(dll),
+                             provider_config=identity.file_hash(dll.with_name("arcgl.cfg"))))
+                raw["runtime_identity"] = dict(common=common, lane=lane, sha256=identity.digest([common, lane]))
                 saved = raw_root / run_tag / "result.json"
                 saved.parent.mkdir(parents=True, exist_ok=True)
                 saved.write_text(json.dumps(raw, indent=2) + "\n", encoding="utf-8")
