@@ -31,3 +31,5 @@ _Updated 2026-12-15 after merging P0-A/P0-B/P1-A/P1-B and validating on Intel Ar
 
 7. **Packaging / dashboard / draft release (after evidence is frozen)**
    - Regenerate local dashboard/report summaries from real data; prepare draft v0.0.1 artifacts with DLL/mod checksums, dependency notices, rollback, known issues and driver matrix. Publishing releases, public upstream comments/issues or visibility changes remain approval-gated.
+
+EXP-0009 | PR #25 reconciliation VERIFIED on the original 30 local runs. Run python tools/reconcile_phase.py to verify (0 current, 1 stale, 2 refused), add --write to regenerate after validation. Schedule seed 3965156792, paired bootstrap at 98.33% with 5000 draws. The published bounds already matched this level. No decision changed. Historical confirmation remains unmatched.
