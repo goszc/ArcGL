@@ -1,0 +1,74 @@
+[
+  {
+    "run": "elected_bsl_fhdA",
+    "frames": 1217,
+    "fps": 40.527,
+    "low1": 36.833,
+    "low01": 35.925,
+    "gpu": 24.607,
+    "p99": 26.886
+  },
+  {
+    "run": "control_bsl_fhdA",
+    "frames": 1083,
+    "fps": 36.073,
+    "low1": 31.898,
+    "low01": 31.236,
+    "gpu": 27.634,
+    "p99": 30.964
+  },
+  {
+    "run": "control_bsl_uhdA",
+    "frames": 459,
+    "fps": 15.25,
+    "low1": 12.937,
+    "low01": 12.516,
+    "gpu": 65.413,
+    "p99": 75.292
+  },
+  {
+    "run": "elected_bsl_uhdA",
+    "frames": 577,
+    "fps": 19.177,
+    "low1": 17.798,
+    "low01": 17.607,
+    "gpu": 52.027,
+    "p99": 55.577
+  },
+  {
+    "run": "control_bsl_fhdB",
+    "frames": 1097,
+    "fps": 36.521,
+    "low1": 32.024,
+    "low01": 31.332,
+    "gpu": 27.295,
+    "p99": 30.663
+  },
+  {
+    "run": "elected_bsl_fhdB",
+    "frames": 1256,
+    "fps": 41.85,
+    "low1": 36.603,
+    "low01": 32.208,
+    "gpu": 23.823,
+    "p99": 26.315
+  },
+  {
+    "run": "elected_bsl_uhdB",
+    "frames": 565,
+    "fps": 18.826,
+    "low1": 17.524,
+    "low01": 17.323,
+    "gpu": 52.992,
+    "p99": 56.773
+  },
+  {
+    "run": "control_bsl_uhdB",
+    "frames": 476,
+    "fps": 15.839,
+    "low1": 14.363,
+    "low01": 14.265,
+    "gpu": 63.001,
+    "p99": 69.059
+  }
+]

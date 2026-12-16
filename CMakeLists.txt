@@ -35,6 +35,7 @@ function(arcgl_apply_warnings target)
 endfunction()
 
 add_library(arcgl_gl SHARED
+    src/shaders/visibility.cpp
     src/core/config.cpp
     src/core/logger.cpp
     src/core/runtime.cpp
@@ -56,7 +57,7 @@ if(MSVC)
     # MSVC cannot redeclare SDK WGL imports with dllexport; export aliases from a .def file.
     target_sources(arcgl_gl PRIVATE src/wgl/arcgl_gl.def)
 endif()
-target_link_libraries(arcgl_gl PRIVATE gdi32 user32)
+target_link_libraries(arcgl_gl PRIVATE gdi32 user32 crypt32)
 set_target_properties(arcgl_gl PROPERTIES PREFIX "" OUTPUT_NAME "arcgl_gl")
 source_group("src" FILES
     src/core/config.cpp src/core/logger.cpp src/core/runtime.cpp

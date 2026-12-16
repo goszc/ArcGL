@@ -25,6 +25,9 @@ DispatchSelection choose(LPCSTR name, PROC genuine, const Config& config, const 
         return {wrapper, true};
     };
 
+    if (config.experimental && config.raster_election && equalName(name, "glShaderSource")) {
+        return wrap(wrappers.shader_source);
+    }
     if (equalName(name, "glClearNamedFramebufferfv")) {
         if (config.framebuffer_clear_workaround == TriState::Off) return {genuine, false};
         return wrap(wrappers.clear_named_framebuffer_fv);

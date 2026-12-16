@@ -9,6 +9,7 @@
 #include "core/logger.h"
 #include "core/runtime.h"
 #include "draw/indirect.h"
+#include "shaders/visibility.h"
 #include "interception/context_dispatch.h"
 #include "interception/dispatch_policy.h"
 #include "loader/system_opengl.h"
@@ -53,6 +54,7 @@ ContextDispatchEnvironment productionEnvironment() {
 const DispatchWrappers& wrapperTable() {
     static const DispatchWrappers wrappers = []() {
         DispatchWrappers table;
+        table.shader_source = reinterpret_cast<PROC>(&wrappedShaderSource);
         table.clear_named_framebuffer_fv = reinterpret_cast<PROC>(&wrappedClearNamedFramebufferfv);
         table.clear_named_framebuffer_iv = reinterpret_cast<PROC>(&wrappedClearNamedFramebufferiv);
         table.clear_named_framebuffer_fi = reinterpret_cast<PROC>(&wrappedClearNamedFramebufferfi);

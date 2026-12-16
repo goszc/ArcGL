@@ -31,3 +31,7 @@ _Updated 2026-12-15 after merging P0-A/P0-B/P1-A/P1-B and validating on Intel Ar
 
 7. **Packaging / dashboard / draft release (after evidence is frozen)**
    - Regenerate local dashboard/report summaries from real data; prepare draft v0.0.1 artifacts with DLL/mod checksums, dependency notices, rollback, known issues and driver matrix. Publishing releases, public upstream comments/issues or visibility changes remain approval-gated.
+
+## EXP-0019 | Native visibility, PR #38
+
+MSVC c639e2d on B580 with BSL Ultra improved 1080p from 36.52 to 41.85 FPS in one pair. INVESTIGATE. Keep off pending motion tests, startup GL error isolation and shader pass profiling. [Results](reports/native-visibility.md).

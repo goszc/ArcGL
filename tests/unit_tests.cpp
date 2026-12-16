@@ -335,6 +335,7 @@ void* fakeProc(const FakeWorld& world, HGLRC handle, const char* name) {
 arcgl::DispatchWrappers fakeWrappers() {
     arcgl::DispatchWrappers wrappers;
     auto fake = [](uintptr_t value) { return reinterpret_cast<PROC>(value); };
+    wrappers.shader_source = fake(0x100C00);
     wrappers.clear_named_framebuffer_fv = fake(0x100100);
     wrappers.clear_named_framebuffer_iv = fake(0x100200);
     wrappers.clear_named_framebuffer_fi = fake(0x100300);
@@ -358,6 +359,17 @@ void testDispatchPolicySelection() {
     const PROC genuine_arb = reinterpret_cast<PROC>(0x200400);
     const PROC genuine_core = reinterpret_cast<PROC>(0x200500);
     const PROC genuine_other = reinterpret_cast<PROC>(0x200600);
+    auto source = [&](const char* settings) {
+        return arcgl::selectDispatchProc("glShaderSource", genuine_other,
+                                         arcgl::parseConfigText(settings), wrappers).proc;
+    };
+    expect(source("") == genuine_other && source("experimental=1") == genuine_other &&
+               source("raster_election=1") == genuine_other,
+           "Shader election requires both opt-ins");
+    expect(source("experimental=1\nraster_election=1") == wrappers.shader_source,
+           "Explicit shader election selects native wrapper");
+    expect(source("experimental=1\nraster_election=1\nsafe_mode=1") == genuine_other,
+           "Safe mode overrides shader election");
     const PROC genuine_create = reinterpret_cast<PROC>(0x200700);
     const PROC genuine_delete = reinterpret_cast<PROC>(0x200800);
     const PROC genuine_make = reinterpret_cast<PROC>(0x200900);

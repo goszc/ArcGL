@@ -9,6 +9,7 @@ namespace arcgl {
 // Wrapper entry points available to name-based dispatch. Kept as data so unit
 // tests can inject distinct fake wrapper pointers without a real GL context.
 struct DispatchWrappers {
+    PROC shader_source = nullptr;
     PROC clear_named_framebuffer_fv = nullptr;
     PROC clear_named_framebuffer_iv = nullptr;
     PROC clear_named_framebuffer_fi = nullptr;

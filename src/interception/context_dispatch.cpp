@@ -76,6 +76,7 @@ std::shared_ptr<const ContextDispatchTable> ContextDispatchManager::buildTableLo
     table->generation = generation;
     table->hardware = probeHardware();
 
+    table->shader_source = resolveChecked("glShaderSource");
     table->clear_named_fv = resolveChecked("glClearNamedFramebufferfv");
     table->clear_named_iv = resolveChecked("glClearNamedFramebufferiv");
     table->clear_named_fi = resolveChecked("glClearNamedFramebufferfi");
