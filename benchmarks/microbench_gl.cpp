@@ -3902,8 +3902,88 @@ static std::string buildReport(const std::string& toolVersion, const std::string
     return os.str();
 }
 
+// Synthetic visibility masks. Atomic OR keeps overlapping updates defined.
+// This probe has no effect on application shaders or default suites.
+static bool visibilityProbe(API& gl, std::ostream& output) {
+    const std::string vs = R"(#version 460 core
+flat out uint region;
+void main() {
+    region = uint(gl_InstanceID);
+    vec2 center = (vec2(region % 64u, region / 64u) + 0.5) / vec2(64, 36);
+    vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0;
+    gl_Position = vec4(center * 2.0 - 1.0 + corner * vec2(0.05, 0.09), 0, 1);
+})";
+    const std::string body = R"(
+layout(early_fragment_tests) in;
+flat in uint region;
+layout(std430, binding=0) buffer Masks { uint seen[]; };
+void main() {
+    bool emitMark = !gl_HelperInvocation;
+#ifdef COALESCE
+    if (subgroupAllEqual(region)) {
+        uvec4 mask = subgroupBallot(emitMark);
+        if (any(notEqual(mask, uvec4(0))))
+            emitMark = emitMark && gl_SubgroupInvocationID == subgroupBallotFindLSB(mask);
+    }
+#endif
+    if (emitMark) atomicOr(seen[region], 1u);
+})";
+    std::string log;
+    GLuint programs[2]{};
+    for (int mode = 0; mode < 2; ++mode) {
+        std::string fs = "#version 460 core\n";
+        if (mode) fs += "#extension GL_KHR_shader_subgroup_basic : require\n"
+                        "#extension GL_KHR_shader_subgroup_vote : require\n"
+                        "#extension GL_KHR_shader_subgroup_ballot : require\n#define COALESCE\n";
+        programs[mode] = compileProgram(gl, vs, fs + body, log);
+        if (!programs[mode]) {
+            std::cerr << log << '\n';
+            return false;
+        }
+    }
+    GLuint vao = 0, tex = 0, fbo = 0;
+    GLenum status = 0;
+    gl.GenVertexArrays(1, &vao);
+    gl.BindVertexArray(vao);
+    createColorFbo(gl, 1280, 720, tex, fbo, status);
+    if (status != GC::FRAMEBUFFER_COMPLETE) return false;
+    gl.Viewport(0, 0, 1280, 720);
+    gl.ColorMask(0, 0, 0, 0);
+    constexpr GLuint count = 64 * 36;
+    const GLuint indices[] = {0, 1, 2, 2, 1, 3};
+    const GLuint command[] = {6, count, 0, 0, 0};
+    makeBufferData(gl, GC::ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GC::DYNAMIC_DRAW);
+    makeBufferData(gl, GC::DRAW_INDIRECT_BUFFER, sizeof(command), command, GC::DYNAMIC_DRAW);
+    std::vector<GLuint> zeros(count + 1, 0), actual(count + 1);
+    const auto bytes = static_cast<GLsizeiptr>(zeros.size() * sizeof(GLuint));
+    const GLuint mask = makeBufferData(gl, GC::SHADER_STORAGE_BUFFER, bytes, zeros.data(), GC::DYNAMIC_DRAW);
+    gl.BindBufferBase(GC::SHADER_STORAGE_BUFFER, 0, mask);
+    if (drainAllErrors(gl) != GC::NO_GL_ERROR) return false;
+    Harness harness{gl};
+    output << "batch,subgroup,gpu_median_ns,gpu_p95_ns\n";
+    for (int batch = 0; batch < 20; ++batch) {
+        const int mode = (batch & 1) ^ ((batch >> 1) & 1);
+        gl.UseProgram(programs[mode]);
+        gl.BufferSubData(GC::SHADER_STORAGE_BUFFER, 0, bytes, zeros.data());
+        auto draw = [&](int) {
+            gl.DrawElementsIndirect(GC::TRIANGLES, GC::UNSIGNED_INT, nullptr);
+            gl.MemoryBarrier(GC::SHADER_STORAGE_BARRIER_BIT);
+        };
+        draw(0);
+        gl.MemoryBarrier(GC::BUFFER_UPDATE_BARRIER_BIT);
+        gl.GetBufferSubData(GC::SHADER_STORAGE_BUFFER, 0, bytes, actual.data());
+        if (actual.back() || std::count(actual.begin(), actual.end(), 1u) != count ||
+            drainAllErrors(gl) != GC::NO_GL_ERROR) return false;
+        auto sample = harness.measure("visibility", "synthetic", "indirect", "visibility mask", 3, 12, 4, draw);
+        if (!sample.timingGlOk || sample.gpu.median <= 0) return false;
+        output << batch << ',' << mode << ',' << sample.gpu.median << ',' << sample.gpu.p95 << '\n';
+    }
+    return output.good();
+}
+
+
 static void usage() {
-    std::fprintf(stderr, "Usage: arcgl_microbench [--json <path>] [--help]\n"
+    std::fprintf(stderr, "Usage: arcgl_microbench [--json <path> | --visibility-csv <path>] [--help]\n"
                          "  Runs native WGL GL microbenchmarks on a hidden hardware-accelerated window.\n"
                          "  JSON report is written to stdout unless --json <path> is given.\n");
 }
@@ -3913,10 +3993,12 @@ int main(int argc, char** argv) {
     QueryPerformanceFrequency(&freq);
     gQpcFreq = static_cast<double>(freq.QuadPart);
 
-    std::string jsonPath;
+    std::string jsonPath, visibilityPath;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
-        if (arg == "--json") {
+        if (arg == "--visibility-csv" && i + 1 < argc) {
+            visibilityPath = argv[++i];
+        } else if (arg == "--json") {
             if (i + 1 >= argc) {
                 usage();
                 return 2;
@@ -3932,6 +4014,7 @@ int main(int argc, char** argv) {
         }
     }
 
+    if (!visibilityPath.empty() && !jsonPath.empty()) return 2;
     const std::string startedUtc = utcNow();
     const std::string toolVersion = "0.1.0";
 
@@ -3988,6 +4071,15 @@ int main(int argc, char** argv) {
         destroyHiddenContext(mainCtx);
         FreeLibrary(glModule);
         return 5;
+    }
+
+    if (!visibilityPath.empty()) {
+        logLine("[visibility] " + vendor + " / " + renderer + " / " + version);
+        std::ofstream output(visibilityPath);
+        const bool ok = output && renderer.find("B580") != std::string::npos && visibilityProbe(gl, output);
+        destroyHiddenContext(mainCtx);
+        FreeLibrary(glModule);
+        return ok ? 0 : 6;
     }
 
     GLint major = 0, minor = 0, timerBits = 0, maxTex = 0, maxGroupX = 0, maxGroupY = 0, maxGroupSize = 0,
